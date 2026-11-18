@@ -22,7 +22,7 @@
 }
 
 .card {
-  --stage: min(540px, calc(100svh - 236px), calc(100vw - 500px));
+  --stage: min(540px, calc(100svh - 244px), calc(100vw - 500px));
   display: grid;
   grid-template-columns: var(--stage) 360px;
   padding: 18px;
@@ -41,6 +41,19 @@ body[data-step="2"] .tile__code { cursor: none; touch-action: none; }
 .tile__code { transition: opacity var(--t) var(--ease), filter var(--t) var(--ease); }
 .tile[data-invalid] .tile__code { opacity: .25; filter: blur(2px); }
 #overlay { pointer-events: none; }
+
+.tile__hints {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(-4px) scale(.96);
+  transition: opacity var(--t) var(--ease), transform var(--t) var(--spring);
+  pointer-events: none;
+}
+body[data-step="1"] .tile__hints { opacity: 1; transform: none; }
 
 .tile[data-drop]::after {
   content: "";
@@ -87,15 +100,28 @@ body[data-step="2"] .tile__code { cursor: none; touch-action: none; }
 .grow { flex: 1; }
 .row > .num { margin-left: 6px; }
 
-.hint { display: inline-flex; gap: 10px; margin-left: 10px; color: var(--text-3); }
 
 .panel__foot { display: flex; justify-content: flex-end; }
 
-.slider .num { min-width: 34px; }
 
 /* ---------- Tabs ---------- */
 
 .tabs { z-index: 2; }
+
+.foot {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  padding: 0 32px 22px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-3);
+  pointer-events: none;
+}
+.foot > :last-child { text-align: right; }
 
 .noscript { position: fixed; inset: auto 0 24px; text-align: center; color: var(--text-2); }
 
@@ -126,6 +152,9 @@ body[data-step="2"] .tile__code { cursor: none; touch-action: none; }
   .pane { gap: 18px; }
   .pane .display { margin-bottom: 4px; }
   .display { font-size: 34px; }
+
+  .foot { position: static; flex-direction: column; align-items: center; gap: 4px; padding: 26px 0 0; text-align: center; }
+  .foot > :last-child { text-align: center; }
 
   .tabs {
     position: fixed;

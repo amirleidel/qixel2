@@ -38,6 +38,10 @@
           <canvas id="veil"></canvas>
           <canvas id="overlay" class="smooth"></canvas>
         </div>
+        <div class="tile__hints" aria-hidden="true">
+          <span class="glyph"><svg class="icon"><use href="img/icons.svg#move"/></svg></span>
+          <span class="glyph"><svg class="icon"><use href="img/icons.svg#zoom"/></svg></span>
+        </div>
         <div class="tile__busy">
           <span class="status boot-steps" id="boot" role="status" aria-label="Loading">
             <svg class="icon" data-k="engine"><use href="img/icons.svg#chip"/></svg>
@@ -57,21 +61,21 @@
       <div class="panes">
         <section class="pane" id="pane-0" role="tabpanel" aria-labelledby="tab-0">
           <h1 class="display">Link.</h1>
-          <label class="field" id="field">
-            <svg class="icon"><use href="img/icons.svg#link"/></svg>
-            <input id="text" value="https://qixel.eu" placeholder="https://" aria-label="Link or text" spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="next">
-          </label>
+          <div class="field-wrap">
+            <label class="field" id="field">
+              <svg class="icon"><use href="img/icons.svg#link"/></svg>
+              <input id="text" value="https://qixel.eu" placeholder="https://" aria-label="Link or text" spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="next">
+            </label>
+            <span class="num field__count" id="bytes" aria-live="polite"></span>
+          </div>
         </section>
 
         <section class="pane" id="pane-1" role="tabpanel" aria-labelledby="tab-1" hidden>
           <h2 class="display">Image.</h2>
-          <div class="row">
-            <button class="orb orb--teal" id="pick" aria-label="Choose image"><svg class="icon"><use href="img/icons.svg#plus"/></svg></button>
-            <span class="hint" aria-hidden="true">
-              <svg class="icon icon--sm"><use href="img/icons.svg#move"/></svg>
-              <svg class="icon icon--sm"><use href="img/icons.svg#zoom"/></svg>
-            </span>
-          </div>
+          <button class="file" id="pick" aria-label="Choose image">
+            <span class="orb orb--teal orb--xs"><svg class="icon"><use href="img/icons.svg#plus"/></svg></span>
+            <span class="file__name" id="fileName">Choose image</span>
+          </button>
           <div class="row">
             <label class="slider grow"><svg class="icon"><use href="img/icons.svg#zoom"/></svg><input type="range" id="zoom" min="-100" max="200" value="0" aria-label="Zoom"><span class="num"></span></label>
             <button class="ibtn" id="recenter" aria-label="Recenter"><svg class="icon"><use href="img/icons.svg#center"/></svg></button>
@@ -84,6 +88,7 @@
             <div class="seg seg--sm" id="tool" aria-label="Tool">
               <span class="seg__thumb"></span>
               <button class="seg__btn" aria-pressed="true" aria-label="Paint"><svg class="icon"><use href="img/icons.svg#brush"/></svg></button>
+              <button class="seg__btn" aria-pressed="false" aria-label="Fill similar"><svg class="icon"><use href="img/icons.svg#bucket"/></svg></button>
               <button class="seg__btn" aria-pressed="false" aria-label="Erase"><svg class="icon"><use href="img/icons.svg#eraser"/></svg></button>
             </div>
             <button class="ibtn" id="undo" aria-label="Undo" disabled><svg class="icon"><use href="img/icons.svg#undo"/></svg></button>
@@ -91,7 +96,6 @@
           <label class="slider"><svg class="icon"><use href="img/icons.svg#brush"/></svg><input type="range" id="brush" min="2" max="24" value="8" aria-label="Brush size"><span class="num"></span></label>
           <div class="row">
             <button class="ibtn" id="auto" aria-label="Auto mask" aria-pressed="true"><svg class="icon"><use href="img/icons.svg#magic"/></svg></button>
-            <button class="ibtn" id="fill" aria-label="Fill"><svg class="icon"><use href="img/icons.svg#grid"/></svg></button>
             <button class="ibtn" id="clear" aria-label="Clear"><svg class="icon"><use href="img/icons.svg#trash"/></svg></button>
           </div>
         </section>
@@ -99,8 +103,8 @@
         <section class="pane" id="pane-3" role="tabpanel" aria-labelledby="tab-3" hidden>
           <h2 class="display">Style.</h2>
           <label class="slider"><svg class="icon"><use href="img/icons.svg#grid"/></svg><input type="range" id="res" min="1" max="40" value="8" aria-label="Resolution"><span class="num"></span></label>
-          <label class="slider"><svg class="icon"><use href="img/icons.svg#contrast"/></svg><input type="range" id="contrast" min="-100" max="100" value="0" aria-label="Contrast"><span class="num"></span></label>
-          <label class="slider"><svg class="icon"><use href="img/icons.svg#sun"/></svg><input type="range" id="bright" min="-100" max="100" value="0" aria-label="Brightness"><span class="num"></span></label>
+          <label class="slider slider--zero"><svg class="icon"><use href="img/icons.svg#contrast"/></svg><input type="range" id="contrast" min="-100" max="100" value="0" aria-label="Contrast"><span class="num"></span></label>
+          <label class="slider slider--zero"><svg class="icon"><use href="img/icons.svg#sun"/></svg><input type="range" id="bright" min="-100" max="100" value="0" aria-label="Brightness"><span class="num"></span></label>
           <div class="swatches" id="duos" role="group" aria-label="Colors"></div>
         </section>
 
@@ -118,7 +122,7 @@
       </div>
 
       <div class="panel__foot">
-        <button class="orb" id="next" aria-label="Next"><svg class="icon"><use href="img/icons.svg#arrow"/></svg></button>
+        <button class="orb orb--morph" id="next"><svg class="icon"><use href="img/icons.svg#arrow"/></svg><span class="orb__label">Download</span></button>
       </div>
     </div>
   </section>
@@ -131,6 +135,11 @@
     <button class="seg__btn" role="tab" id="tab-3" aria-controls="pane-3" aria-selected="false" tabindex="-1"><svg class="icon"><use href="img/icons.svg#duo"/></svg><span class="seg__label">Style</span></button>
     <button class="seg__btn" role="tab" id="tab-4" aria-controls="pane-4" aria-selected="false" tabindex="-1"><svg class="icon"><use href="img/icons.svg#download"/></svg><span class="seg__label">Save</span></button>
   </nav>
+
+  <footer class="foot">
+    <span>Halftone Pixel QR-Code Generator.</span>
+    <span>QR Code is a registered trademark<br>of DENSO WAVE INCORPORATED.</span>
+  </footer>
 </main>
 
 <input type="file" id="file" accept="image/*" hidden>
@@ -138,6 +147,10 @@
   <filter id="liquid" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency=".004 .007" numOctaves="2" seed="11" result="n"/>
     <feDisplacementMap in="SourceGraphic" in2="n" scale="90" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="liquid-sm" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="1" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
 </svg>
 <noscript><p class="noscript">qixel needs JavaScript.</p></noscript>

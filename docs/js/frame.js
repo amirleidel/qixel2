@@ -71,7 +71,46 @@ export class Mask {
     g.globalCompositeOperation = 'source-over';
   }
 
-  fill() { this.g.fillStyle = '#fff'; this.g.fillRect(0, 0, this.res, this.res); }
+  /**
+   * Adds the connected region of similar color around p (frame units).
+   * rgba: res x res frame pixels. A pixel joins when it is close to the neighbour it was
+   * reached from (follows gradients) and not too far from the seed (stops slow drifts).
+   */
+  bucket(rgba, p) {
+    const r = this.res, LOCAL = 40, SEED = 330;
+    const x0 = Math.min(r - 1, Math.max(0, Math.floor(p.x * r)));
+    const y0 = Math.min(r - 1, Math.max(0, Math.floor(p.y * r)));
+    const dist = (i, j) => {
+      const ai = rgba[i + 3], aj = rgba[j + 3];
+      if (ai < 16 && aj < 16) return 0;  // transparent counts as one color
+      return Math.abs(rgba[i] - rgba[j]) + Math.abs(rgba[i + 1] - rgba[j + 1]) + Math.abs(rgba[i + 2] - rgba[j + 2]) + 2 * Math.abs(ai - aj);
+    };
+    const seed = (y0 * r + x0) * 4, hit = new Uint8Array(r * r), stack = new Int32Array(r * r);
+    let top = 0;
+    stack[top++] = y0 * r + x0;
+    hit[y0 * r + x0] = 1;
+    const visit = (k, q) => {
+      if (hit[q] || dist(k * 4, q * 4) > LOCAL || dist(seed, q * 4) > SEED) return;
+      hit[q] = 1;
+      stack[top++] = q;
+    };
+    while (top) {
+      const k = stack[--top], x = k % r;
+      if (x > 0) visit(k, k - 1);
+      if (x < r - 1) visit(k, k + 1);
+      if (k >= r) visit(k, k - r);
+      if (k < r * r - r) visit(k, k + r);
+    }
+    const img = this.g.getImageData(0, 0, r, r), d = img.data;
+    for (let k = 0; k < hit.length; k++) {
+      // one pixel of growth covers anti-aliased borders
+      const x = k % r;
+      if (hit[k] || (x > 0 && hit[k - 1]) || (x < r - 1 && hit[k + 1]) || hit[k - r] || hit[k + r]) {
+        d[k * 4] = d[k * 4 + 1] = d[k * 4 + 2] = d[k * 4 + 3] = 255;
+      }
+    }
+    this.g.putImageData(img, 0, 0);
+  }
 
   clear() { this.g.clearRect(0, 0, this.res, this.res); }
 

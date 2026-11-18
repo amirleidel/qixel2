@@ -1,14 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <rect width="32" height="32" rx="9" fill="#0b2230"/>
-  <g fill="#eef4f6">
-    <rect x="5" y="5" width="6" height="6" rx="1.6" opacity=".9"/>
-    <rect x="13" y="5" width="6" height="6" rx="1.6" opacity=".2"/>
-    <rect x="21" y="5" width="6" height="6" rx="1.6" opacity=".55"/>
-    <rect x="5" y="13" width="6" height="6" rx="1.6" opacity=".2"/>
-    <rect x="13" y="13" width="6" height="6" rx="1.6"/>
-    <rect x="21" y="13" width="6" height="6" rx="1.6" opacity=".2"/>
-    <rect x="5" y="21" width="6" height="6" rx="1.6" opacity=".55"/>
-    <rect x="13" y="21" width="6" height="6" rx="1.6" opacity=".2"/>
-    <rect x="21" y="21" width="6" height="6" rx="1.6" opacity=".9"/>
+  <g transform="translate(4 4)" stroke="#eef4f6">
+    <circle cx="12" cy="12" r="6.4" fill="#eef4f6" fill-opacity=".42" stroke="none"/>
+    <g transform="rotate(-20 12 12)" fill="none" stroke-width="1.8" stroke-linecap="round">
+      <path d="M1.6 12A10.4 3.9 0 0 1 6.53 8.68M17.47 8.68A10.4 3.9 0 0 1 22.4 12"/>
+      <path d="M22.4 12A10.4 3.9 0 0 1 1.6 12"/>
+    </g>
   </g>
 </svg>

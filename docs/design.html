@@ -108,8 +108,9 @@
       <div class="ds-row">
         <button class="orb orb--teal" aria-label="Add image"><svg class="icon"><use href="img/icons.svg#plus"/></svg></button>
         <button class="orb" aria-label="Next"><svg class="icon"><use href="img/icons.svg#arrow-ne"/></svg></button>
-        <button class="orb orb--pink" aria-label="Download"><svg class="icon"><use href="img/icons.svg#download"/></svg></button>
+        <button class="orb orb--pink" aria-label="Done"><svg class="icon"><use href="img/icons.svg#check"/></svg></button>
         <button class="orb orb--sm" aria-label="Next"><svg class="icon"><use href="img/icons.svg#arrow"/></svg></button>
+        <button class="orb orb--morph orb--cta"><svg class="icon"><use href="img/icons.svg#download"/></svg><span class="orb__label">Download</span></button>
         <button class="orb orb--sm" disabled aria-label="Disabled"><svg class="icon"><use href="img/icons.svg#arrow"/></svg></button>
       </div>
     </section>
@@ -118,9 +119,16 @@
       <div class="ds-row">
         <button class="ibtn" aria-label="Undo"><svg class="icon"><use href="img/icons.svg#undo"/></svg></button>
         <button class="ibtn" aria-label="Auto mask"><svg class="icon"><use href="img/icons.svg#magic"/></svg></button>
-        <button class="ibtn" aria-pressed="true" aria-label="Pressed"><svg class="icon"><use href="img/icons.svg#grid"/></svg></button>
+        <button class="ibtn" aria-pressed="true" aria-label="Pressed"><svg class="icon"><use href="img/icons.svg#magic"/></svg></button>
         <button class="ibtn" aria-label="Clear"><svg class="icon"><use href="img/icons.svg#trash"/></svg></button>
         <button class="ibtn" disabled aria-label="Disabled"><svg class="icon"><use href="img/icons.svg#center"/></svg></button>
+      </div>
+      <div class="ds-row" style="margin-top:20px">
+        <span style="display:flex;gap:8px;padding:12px;border-radius:var(--r-md);background:linear-gradient(135deg,#f3f1ec 50%,#101418 50%)">
+          <span class="glyph"><svg class="icon"><use href="img/icons.svg#move"/></svg></span>
+          <span class="glyph"><svg class="icon"><use href="img/icons.svg#zoom"/></svg></span>
+        </span>
+        <span class="meta">glyph: gesture hints on the code</span>
       </div>
     </section>
   </div>
@@ -139,6 +147,7 @@
       <div class="seg seg--sm" id="tool">
         <span class="seg__thumb"></span>
         <button class="seg__btn" aria-pressed="true" aria-label="Paint"><svg class="icon"><use href="img/icons.svg#brush"/></svg></button>
+        <button class="seg__btn" aria-pressed="false" aria-label="Fill similar"><svg class="icon"><use href="img/icons.svg#bucket"/></svg></button>
         <button class="seg__btn" aria-pressed="false" aria-label="Erase"><svg class="icon"><use href="img/icons.svg#eraser"/></svg></button>
       </div>
       <div class="ds-row" style="gap:14px">
@@ -147,20 +156,29 @@
           <button class="seg__btn" aria-pressed="true">PNG</button>
           <button class="seg__btn" aria-pressed="false">SVG</button>
         </div>
-        <span class="num">2145 px</span>
+        <span class="num">2145×2145 px</span>
       </div>
     </div>
   </section>
 
   <div class="two">
     <section class="glass ds-section">
-      <header><h2 class="title">Inputs</h2><span class="meta">Field · sliders</span></header>
+      <header><h2 class="title">Inputs</h2><span class="meta">Field · file · sliders</span></header>
       <div class="stack">
-        <label class="field"><svg class="icon"><use href="img/icons.svg#link"/></svg><input value="https://qixel.eu" aria-label="Link" spellcheck="false"></label>
-        <label class="field" data-state="error"><svg class="icon"><use href="img/icons.svg#warn"/></svg><input value="Too long for a QR code…" aria-label="Error example"></label>
+        <div class="field-wrap">
+          <label class="field"><svg class="icon"><use href="img/icons.svg#link"/></svg><input value="https://qixel.eu" aria-label="Link" spellcheck="false"></label>
+          <span class="num field__count">16 Bytes</span>
+        </div>
+        <div class="field-wrap">
+          <label class="field" data-state="error"><svg class="icon"><use href="img/icons.svg#warn"/></svg><input value="Too long for a QR code…" aria-label="Error example"></label>
+          <span class="num field__count">1417 Bytes</span>
+        </div>
+        <button class="file"><span class="orb orb--teal orb--xs"><svg class="icon"><use href="img/icons.svg#plus"/></svg></span><span class="file__name">Choose image</span></button>
+        <button class="file" data-filled><span class="orb orb--teal orb--xs"><svg class="icon"><use href="img/icons.svg#plus"/></svg></span><span class="file__name">portrait-summer-2026.jpg</span></button>
         <label class="slider"><svg class="icon"><use href="img/icons.svg#grid"/></svg><input type="range" min="1" max="25" value="8" data-fmt="v"><span class="num"></span></label>
-        <label class="slider"><svg class="icon"><use href="img/icons.svg#contrast"/></svg><input type="range" min="0" max="100" value="50"><span class="num"></span></label>
-        <label class="slider"><svg class="icon"><use href="img/icons.svg#sun"/></svg><input type="range" min="-100" max="100" value="0"><span class="num"></span></label>
+        <label class="slider"><svg class="icon"><use href="img/icons.svg#brush"/></svg><input type="range" min="2" max="24" value="8" data-unit=" px"><span class="num"></span></label>
+        <label class="slider slider--zero"><svg class="icon"><use href="img/icons.svg#contrast"/></svg><input type="range" min="-100" max="100" value="35"><span class="num"></span></label>
+        <label class="slider slider--zero"><svg class="icon"><use href="img/icons.svg#sun"/></svg><input type="range" min="-100" max="100" value="-20"><span class="num"></span></label>
       </div>
     </section>
     <section class="glass ds-section">
@@ -185,6 +203,10 @@
     <feTurbulence type="fractalNoise" baseFrequency=".004 .007" numOctaves="2" seed="11" result="n"/>
     <feDisplacementMap in="SourceGraphic" in2="n" scale="90" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
+  <filter id="liquid-sm" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="1" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
 </svg>
 
 <script type="module">
@@ -196,9 +218,9 @@
   segmented(document.getElementById('tabs'));
   segmented(document.getElementById('tool'));
   segmented(document.getElementById('format'));
-  document.querySelectorAll('.slider input').forEach((i) => slider(i, (v) => (i.dataset.fmt || '') + v));
+  document.querySelectorAll('.slider input').forEach((i) => slider(i, (v) => (i.dataset.fmt || '') + (i.min < 0 && v > 0 ? '+' : '') + v + (i.dataset.unit || '')));
 
-  const icons = ['logo', 'link', 'image', 'brush', 'eraser', 'duo', 'download', 'plus', 'arrow', 'arrow-ne', 'check', 'undo', 'trash', 'magic', 'grid', 'contrast', 'sun', 'zoom', 'center', 'chip', 'qr', 'type', 'move', 'asterisk', 'warn'];
+  const icons = ['logo', 'link', 'image', 'brush', 'bucket', 'eraser', 'duo', 'download', 'plus', 'arrow', 'arrow-ne', 'check', 'undo', 'trash', 'magic', 'grid', 'contrast', 'sun', 'zoom', 'center', 'chip', 'qr', 'type', 'move', 'asterisk', 'warn'];
   document.getElementById('icons').innerHTML = icons.map((n) => `<figure><svg class="icon"><use href="img/icons.svg#${n}"/></svg><figcaption>${n}</figcaption></figure>`).join('');
 
   const duos = [['#101418', '#f3f1ec'], ['#0b2230', '#d9f2ef'], ['#3a1430', '#f9dcea'], ['#1d1a5e', '#e6e8ff'], ['#4a1d06', '#ffe3c7'], ['#0e2b18', '#e2f5d6']];

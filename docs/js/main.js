@@ -22,13 +22,14 @@ const state = {
   bright: 0,
   duo: 0,
   step: 0,
-  erase: false,
+  tool: 0,  // BRUSH, BUCKET or ERASE
   svg: false,
   brush: 8,
   n: 0,
   ready: false,
 };
 
+const BRUSH = 0, BUCKET = 1, ERASE = 2;
 const version = () => Math.max(state.minVersion, state.pickedVersion ?? AUTO_RES);
 const packColor = (hex) => {
   const v = parseInt(hex.slice(1), 16);
@@ -128,17 +129,50 @@ function drawOverlay() {
     for (let y = 0; y < n; y++)
       for (let x = 0; x < n; x++)
         if (m[y * n + x]) g.fillRect(Math.floor(x * k), Math.floor(y * k), Math.ceil(k), Math.ceil(k));
-    if (hover) {
-      const rad = (state.brush / 200) * w;
-      g.lineWidth = 1.5 * dpr;
-      g.strokeStyle = 'rgb(0 0 0 / .5)';
-      g.beginPath(); g.arc(hover.x * w, hover.y * w, rad + dpr, 0, 7); g.stroke();
-      g.strokeStyle = state.erase ? 'rgb(255 255 255 / .9)' : '#fff';
-      g.setLineDash(state.erase ? [4 * dpr, 4 * dpr] : []);
-      g.beginPath(); g.arc(hover.x * w, hover.y * w, rad, 0, 7); g.stroke();
-      g.setLineDash([]);
+    const rad = (state.brush / 200) * w;
+    if (preview > 0) {
+      g.globalAlpha = preview;
+      g.fillStyle = 'rgb(255 255 255 / .22)';
+      g.beginPath(); g.arc(w / 2, w / 2, rad, 0, 7); g.fill();
+      ring(g, w / 2, w / 2, rad, dpr, false);
+      g.globalAlpha = 1;
+    }
+    if (hover && state.tool === BUCKET) {
+      const x = hover.x * w, y = hover.y * w, a = 9 * dpr;
+      for (const [c, lw] of [['rgb(0 0 0 / .5)', 3.5], ['#fff', 1.5]]) {
+        g.strokeStyle = c; g.lineWidth = lw * dpr;
+        g.beginPath(); g.moveTo(x - a, y); g.lineTo(x + a, y); g.moveTo(x, y - a); g.lineTo(x, y + a); g.stroke();
+      }
+    } else if (hover) {
+      ring(g, hover.x * w, hover.y * w, rad, dpr, state.tool === ERASE);
     }
   }
+}
+
+function ring(g, x, y, rad, dpr, dashed) {
+  g.lineWidth = 1.5 * dpr;
+  g.strokeStyle = 'rgb(0 0 0 / .5)';
+  g.beginPath(); g.arc(x, y, rad + dpr, 0, 7); g.stroke();
+  g.strokeStyle = '#fff';
+  g.setLineDash(dashed ? [4 * dpr, 4 * dpr] : []);
+  g.beginPath(); g.arc(x, y, rad, 0, 7); g.stroke();
+  g.setLineDash([]);
+}
+
+// brush size preview: shown while the size changes, then fades out
+let preview = 0, previewAt = 0;
+function showPreview() {
+  const idle = preview <= 0;
+  previewAt = performance.now();
+  preview = 1;
+  if (!idle) return drawOverlay();
+  const tick = (now) => {
+    const t = now - previewAt;
+    preview = t < 600 ? 1 : Math.max(0, 1 - (t - 600) / 300);
+    drawOverlay();
+    if (preview > 0) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 // ---------- reveal: dither-dissolve the paper veil away ----------
@@ -162,10 +196,13 @@ function reveal() {
 
 // ---------- inputs ----------
 
+const utf8 = new TextEncoder();
+
 function setText(text) {
   state.text = text;
   const min = engine.setText(text);
   const field = $('field');
+  $('bytes').textContent = `${utf8.encode(text).length} Bytes`;
   if (!min) {
     field.dataset.state = 'error';
     tile.dataset.invalid = '';
@@ -180,13 +217,14 @@ function setText(text) {
     field.querySelector('use').setAttribute('href', 'img/icons.svg#link');
   }
   state.minVersion = min;
+  syncRes();  // the version floor may have risen without changing the size
   invalidate('render');
 }
 
 let resSync;
 function syncRes() {
   const res = $('res');
-  res.min = state.minVersion;
+  res.min = state.minVersion || 1;
   res.value = version();
   resSync();
 }
@@ -215,6 +253,8 @@ async function setSource(url, label) {
 
 function loadFile(file) {
   if (!file || !file.type.startsWith('image/')) return;
+  $('fileName').textContent = file.name || 'image';
+  $('pick').dataset.filled = '';
   const url = URL.createObjectURL(file);
   setSource(url, file.type).finally(() => URL.revokeObjectURL(url));
   if (state.step !== 1 && state.step !== 2) tabs.select(1);
@@ -242,6 +282,15 @@ function editMask(fn) {
   invalidate('mask');
 }
 
+let bucketG;
+function bucketAt(p) {
+  const t = timer('mask', 'bucket'), r = mask.res;
+  bucketG ??= new OffscreenCanvas(r, r).getContext('2d', { willReadFrequently: true });
+  drawSource(bucketG, r, state.src, state.view);
+  editMask(() => mask.bucket(bucketG.getImageData(0, 0, r, r).data, p));
+  t();
+}
+
 // ---------- stage pointer handling ----------
 
 const pointers = new Map();
@@ -260,9 +309,14 @@ code.addEventListener('pointerdown', (e) => {
   dragging = true;
   if (state.step === 2) {
     if (pointers.size > 1) return;
+    if (state.tool === BUCKET) {
+      dragging = false;
+      pointers.delete(e.pointerId);
+      return bucketAt(last);
+    }
     mask.snapshot();
     mask.auto = false;
-    mask.stroke(last, last, state.brush / 200, state.erase);
+    mask.stroke(last, last, state.brush / 200, state.tool === ERASE);
     syncMaskButtons();
     invalidate('mask');
   } else if (pointers.size === 2) {
@@ -288,7 +342,7 @@ code.addEventListener('pointermove', (e) => {
   } else if (state.step === 2 && pointers.size === 1) {
     for (const c of e.getCoalescedEvents?.() ?? [e]) {
       const q = local(c);
-      mask.stroke(last, q, state.brush / 200, state.erase);
+      mask.stroke(last, q, state.brush / 200, state.tool === ERASE);
       last = q;
     }
     invalidate('mask');
@@ -329,16 +383,16 @@ function setStep(i) {
     if (j === i) { p.removeAttribute('data-enter'); void p.offsetWidth; p.dataset.enter = ''; }
   });
   const last = i === STEPS - 1;
-  next.classList.toggle('orb--pink', last);
+  next.classList.toggle('orb--cta', last);
   next.setAttribute('aria-label', last ? 'Download' : 'Next');
   next.querySelector('use').setAttribute('href', `img/icons.svg#${last ? 'download' : 'arrow'}`);
-  if (i === 2) toolSeg.select(state.erase ? 1 : 0, false);
+  if (i === 2) toolSeg.select(state.tool, false);
   log('ui', 'step', i);
   drawOverlay();
 }
 
 const tabs = segmented($('tabs'), setStep);
-const toolSeg = segmented($('tool'), (i) => { state.erase = i === 1; });
+const toolSeg = segmented($('tool'), (i) => { state.tool = i; drawOverlay(); });
 
 next.addEventListener('click', () => {
   if (state.step < STEPS - 1) tabs.select(state.step + 1);
@@ -367,11 +421,11 @@ function wire() {
 
   $('zoom').addEventListener('input', (e) => setZoom(2 ** (e.target.value / 100)));
   zoomSync = slider($('zoom'), (v) => `${(2 ** (v / 100)).toFixed(1)}×`);
-  slider($('brush'));
-  $('brush').addEventListener('input', (e) => { state.brush = +e.target.value; });
+  // brush value is a diameter in % of the code, shown in screen pixels
+  brushSync = slider($('brush'), (v) => `${Math.round((v / 100) * code.clientWidth)} px`);
+  $('brush').addEventListener('input', (e) => { state.brush = +e.target.value; showPreview(); });
 
   $('undo').addEventListener('click', () => { if (mask.undo()) { syncMaskButtons(); invalidate('mask'); } });
-  $('fill').addEventListener('click', () => editMask(() => mask.fill()));
   $('clear').addEventListener('click', () => editMask(() => mask.clear()));
   $('auto').addEventListener('click', () => {
     if (mask.auto) return;
@@ -407,18 +461,19 @@ function wire() {
     if (f) loadFile(f);
   });
 
-  new ResizeObserver(() => drawOverlay()).observe(code);
+  new ResizeObserver(() => { drawOverlay(); brushSync(); }).observe(code);
   lit($('card'));
 }
 
-let zoomSync = () => {};
+let zoomSync = () => {}, brushSync = () => {};
 
 // ---------- export ----------
 
 segmented($('format'), (i) => { state.svg = i === 1; syncFormat(); });
 
 function syncFormat() {
-  $('formatInfo').textContent = state.svg ? 'vector' : `${pngSize(state.n * 3)} px`;
+  const w = pngSize(state.n * 3);
+  $('formatInfo').textContent = state.svg ? '' : `${w}×${w} px`;
 }
 
 async function download() {
