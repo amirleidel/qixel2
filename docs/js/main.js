@@ -1,0 +1,468 @@
+// qixel app: state, staged render pipeline, step UI, stage interactions.
+import { log, warn, timer } from './log.js';
+import { loadEngine } from './engine.js';
+import { loadSource, drawSource, placement, Mask } from './frame.js';
+import { savePng, saveSvg, pngSize } from './export.js';
+import { segmented, slider, lit } from './ui.js';
+
+const $ = (id) => document.getElementById(id);
+const AUTO_RES = 10;  // default version floor: enough modules to carry an image
+const DUOS = [
+  ['#101418', '#f3f1ec'], ['#0b2230', '#dff3f0'], ['#3a1430', '#fbe1ee'],
+  ['#1d1a5e', '#e9eaff'], ['#4a1d06', '#ffe6cc'], ['#0e2b18', '#e4f5da'],
+];
+
+const state = {
+  text: '',
+  minVersion: 1,
+  pickedVersion: null,  // null = auto
+  src: null,
+  view: { x: 0.5, y: 0.5, zoom: 1 },
+  contrast: 0,
+  bright: 0,
+  duo: 0,
+  step: 0,
+  erase: false,
+  svg: false,
+  brush: 8,
+  n: 0,
+  ready: false,
+};
+
+const version = () => Math.max(state.minVersion, state.pickedVersion ?? AUTO_RES);
+const packColor = (hex) => {
+  const v = parseInt(hex.slice(1), 16);
+  return ((v >> 16) | (v & 0xff00) | ((v & 0xff) << 16) | 0xff000000) >>> 0;
+};
+
+let engine, mask;
+const out = $('out'), veil = $('veil'), overlay = $('overlay'), code = $('code'), tile = $('tile');
+const outG = out.getContext('2d');
+const frame = document.createElement('canvas');
+const frameG = frame.getContext('2d', { willReadFrequently: true });
+let autoG;  // small canvas for auto-mask analysis, sized once the engine reports its resolution
+
+// ---------- pipeline: frame -> prepare -> mask -> render -> color ----------
+
+const dirty = new Set();
+let raf = 0;
+
+function invalidate(...stages) {
+  stages.forEach((s) => dirty.add(s));
+  if (!raf) raf = requestAnimationFrame(flush);
+}
+
+function flush() {
+  cancelAnimationFrame(raf);
+  raf = 0;
+  if (!state.ready || !state.src || !state.minVersion || !dirty.size) return;
+  const v = version(), n = v * 4 + 17, s = n * 3;
+  if (n !== state.n) dirty.add('frame');
+  const done = timer('pipeline', [...dirty].join(' '));
+
+  if (dirty.has('auto') && mask.auto) {
+    const r = engine.autoRes;
+    autoG ??= new OffscreenCanvas(r, r).getContext('2d', { willReadFrequently: true });
+    drawSource(autoG, r, state.src, state.view);
+    const { kind, alpha } = engine.autoMask(autoG.getImageData(0, 0, r, r).data);
+    mask.setAlpha(alpha, r);
+    log('mask', 'auto', ['alpha', 'background', 'disc'][kind]);
+    dirty.add('mask');
+  }
+  if (dirty.has('frame')) {
+    frame.width = frame.height = s;
+    drawSource(frameG, s, state.src, state.view);
+    engine.setFrame(frameG.getImageData(0, 0, s, s).data);
+    dirty.add('prepare');
+  }
+  if (dirty.has('prepare')) {
+    engine.prepare(n, 2 ** (state.contrast / 100 * 1.3), 2 ** (-state.bright / 100 * 1.2));
+    dirty.add('render');
+  }
+  if (dirty.has('mask')) {
+    engine.setMask(mask.alpha());
+    dirty.add('render');
+  }
+  if (dirty.has('render')) {
+    const pattern = engine.render(v);
+    if (pattern < 0) warn('pipeline', 'render failed', { v, n });
+    dirty.add('color');
+  }
+  if (dirty.has('color')) {
+    const [ink, paper] = DUOS[state.duo];
+    if (out.width !== s) out.width = out.height = s;
+    outG.putImageData(engine.colorize(n, packColor(ink), packColor(paper)), 0, 0);
+    tile.style.setProperty('--paper', paper);
+  }
+  if (n !== state.n) {
+    state.n = n;
+    tile.style.setProperty('--qz', `${(400 / (n + 8)).toFixed(3)}%`);
+    syncFormat();
+    syncRes();
+  }
+  dirty.clear();
+  done({ v, n });
+  drawOverlay();
+}
+
+// ---------- overlay: framing guide (Image) and halftone region (Mask) ----------
+
+let hover = null;
+
+function drawOverlay() {
+  const r = code.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  const w = Math.round(r.width * dpr);
+  if (overlay.width !== w) overlay.width = overlay.height = w;
+  const g = overlay.getContext('2d');
+  g.clearRect(0, 0, w, w);
+  if (!state.ready || !state.n) return;
+
+  if (state.step === 1) {
+    const p = placement(state.src, state.view);
+    g.globalAlpha = dragging ? 0.85 : 0.55;
+    g.drawImage(state.src, p.x * w, p.y * w, p.w * w, p.h * w);
+    g.globalAlpha = 1;
+  } else if (state.step === 2) {
+    const n = state.n, m = engine.freeModules(n), k = w / n;
+    g.fillStyle = 'rgb(224 144 186 / .38)';
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++)
+        if (m[y * n + x]) g.fillRect(Math.floor(x * k), Math.floor(y * k), Math.ceil(k), Math.ceil(k));
+    if (hover) {
+      const rad = (state.brush / 200) * w;
+      g.lineWidth = 1.5 * dpr;
+      g.strokeStyle = 'rgb(0 0 0 / .5)';
+      g.beginPath(); g.arc(hover.x * w, hover.y * w, rad + dpr, 0, 7); g.stroke();
+      g.strokeStyle = state.erase ? 'rgb(255 255 255 / .9)' : '#fff';
+      g.setLineDash(state.erase ? [4 * dpr, 4 * dpr] : []);
+      g.beginPath(); g.arc(hover.x * w, hover.y * w, rad, 0, 7); g.stroke();
+      g.setLineDash([]);
+    }
+  }
+}
+
+// ---------- reveal: dither-dissolve the paper veil away ----------
+
+function reveal() {
+  const s = state.n * 3;
+  if (!s || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  veil.width = veil.height = s;
+  const g = veil.getContext('2d'), img = g.createImageData(s, s), d = img.data;
+  const noise = new Float32Array(s * s).map(() => Math.random());
+  new Uint32Array(d.buffer).fill(packColor(DUOS[state.duo][1]));
+  const t0 = performance.now(), dur = 900;
+  const step = (now) => {
+    const t = Math.min(1, (now - t0) / dur), e = 1 - (1 - t) ** 3;
+    for (let i = 0; i < noise.length; i++) if (noise[i] < e) d[i * 4 + 3] = 0;
+    g.putImageData(img, 0, 0);
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// ---------- inputs ----------
+
+function setText(text) {
+  state.text = text;
+  const min = engine.setText(text);
+  const field = $('field');
+  if (!min) {
+    field.dataset.state = 'error';
+    tile.dataset.invalid = '';
+    state.minVersion = 0;  // pauses the pipeline until the text fits again
+    field.querySelector('use').setAttribute('href', 'img/icons.svg#warn');
+    warn('text', 'payload too long', text.length);
+    return;
+  }
+  if (field.dataset.state) {
+    delete field.dataset.state;
+    delete tile.dataset.invalid;
+    field.querySelector('use').setAttribute('href', 'img/icons.svg#link');
+  }
+  state.minVersion = min;
+  invalidate('render');
+}
+
+let resSync;
+function syncRes() {
+  const res = $('res');
+  res.min = state.minVersion;
+  res.value = version();
+  resSync();
+}
+
+async function setSource(url, label) {
+  tile.dataset.busy = '';
+  try {
+    const t = timer('image', 'decode');
+    state.src = await loadSource(url);
+    t({ label, w: state.src.width, h: state.src.height });
+    state.view = { x: 0.5, y: 0.5, zoom: 1 };
+    $('zoom').value = 0;
+    zoomSync();
+    mask.auto = true;
+    mask.history = [];
+    syncMaskButtons();
+    invalidate('frame', 'auto');
+    flush();
+    reveal();
+  } catch (e) {
+    warn('image', 'decode failed', String(e));
+  } finally {
+    delete tile.dataset.busy;
+  }
+}
+
+function loadFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const url = URL.createObjectURL(file);
+  setSource(url, file.type).finally(() => URL.revokeObjectURL(url));
+  if (state.step !== 1 && state.step !== 2) tabs.select(1);
+}
+
+function setZoom(z, about = { x: 0.5, y: 0.5 }) {
+  z = Math.min(4, Math.max(0.5, z));
+  const v = state.view, f = z / v.zoom;
+  state.view = { zoom: z, x: about.x + (v.x - about.x) * f, y: about.y + (v.y - about.y) * f };
+  $('zoom').value = Math.round(Math.log2(z) * 100);
+  zoomSync();
+  invalidate('frame', 'auto');
+}
+
+function syncMaskButtons() {
+  $('undo').disabled = !mask.history.length;
+  $('auto').setAttribute('aria-pressed', String(mask.auto));
+}
+
+function editMask(fn) {
+  mask.snapshot();
+  mask.auto = false;
+  fn();
+  syncMaskButtons();
+  invalidate('mask');
+}
+
+// ---------- stage pointer handling ----------
+
+const pointers = new Map();
+let dragging = false, last = null, pinch = null;
+
+function local(e) {
+  const r = code.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+}
+
+code.addEventListener('pointerdown', (e) => {
+  if (state.step !== 1 && state.step !== 2) return;
+  code.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, local(e));
+  last = local(e);
+  dragging = true;
+  if (state.step === 2) {
+    if (pointers.size > 1) return;
+    mask.snapshot();
+    mask.auto = false;
+    mask.stroke(last, last, state.brush / 200, state.erase);
+    syncMaskButtons();
+    invalidate('mask');
+  } else if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: state.view.zoom };
+  }
+  drawOverlay();
+});
+
+code.addEventListener('pointermove', (e) => {
+  const p = local(e);
+  hover = e.pointerType === 'mouse' ? p : null;
+  if (!dragging) { if (state.step === 2) drawOverlay(); return; }
+  pointers.set(e.pointerId, p);
+  if (state.step === 1) {
+    if (pinch && pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      setZoom(pinch.z * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.d), { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    } else if (pointers.size === 1) {
+      state.view = { ...state.view, x: state.view.x + p.x - last.x, y: state.view.y + p.y - last.y };
+      invalidate('frame', 'auto');
+    }
+  } else if (state.step === 2 && pointers.size === 1) {
+    for (const c of e.getCoalescedEvents?.() ?? [e]) {
+      const q = local(c);
+      mask.stroke(last, q, state.brush / 200, state.erase);
+      last = q;
+    }
+    invalidate('mask');
+  }
+  last = p;
+});
+
+const release = (e) => {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinch = null;
+  if (!pointers.size) dragging = false;
+  if (e.type === 'pointerleave') hover = null;
+  drawOverlay();
+};
+code.addEventListener('pointerup', release);
+code.addEventListener('pointercancel', release);
+code.addEventListener('pointerleave', release);
+
+code.addEventListener('wheel', (e) => {
+  if (state.step !== 1) return;
+  e.preventDefault();
+  setZoom(state.view.zoom * Math.exp(-e.deltaY * 0.0015), local(e));
+}, { passive: false });
+
+code.addEventListener('dblclick', () => { if (state.step === 1) $('recenter').click(); });
+
+// ---------- steps ----------
+
+const STEPS = 5;
+const next = $('next');
+
+function setStep(i) {
+  state.step = i;
+  document.body.dataset.step = i;
+  $('count').textContent = `0${i + 1} / 0${STEPS}`;
+  document.querySelectorAll('.pane').forEach((p, j) => {
+    p.hidden = j !== i;
+    if (j === i) { p.removeAttribute('data-enter'); void p.offsetWidth; p.dataset.enter = ''; }
+  });
+  const last = i === STEPS - 1;
+  next.classList.toggle('orb--pink', last);
+  next.setAttribute('aria-label', last ? 'Download' : 'Next');
+  next.querySelector('use').setAttribute('href', `img/icons.svg#${last ? 'download' : 'arrow'}`);
+  if (i === 2) toolSeg.select(state.erase ? 1 : 0, false);
+  log('ui', 'step', i);
+  drawOverlay();
+}
+
+const tabs = segmented($('tabs'), setStep);
+const toolSeg = segmented($('tool'), (i) => { state.erase = i === 1; });
+
+next.addEventListener('click', () => {
+  if (state.step < STEPS - 1) tabs.select(state.step + 1);
+  else download();
+});
+
+// ---------- controls ----------
+
+const fileName = () => {
+  try { return `qixel-${new URL(state.text).hostname.replace(/^www\./, '').replace(/\W+/g, '-')}`; } catch { return 'qixel'; }
+};
+
+function wire() {
+  const text = $('text');
+  text.addEventListener('input', () => setText(text.value));
+  text.addEventListener('keydown', (e) => { if (e.key === 'Enter') { text.blur(); tabs.select(1); } });
+
+  $('pick').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', (e) => { loadFile(e.target.files[0]); e.target.value = ''; });
+  $('recenter').addEventListener('click', () => {
+    state.view = { x: 0.5, y: 0.5, zoom: 1 };
+    $('zoom').value = 0;
+    zoomSync();
+    invalidate('frame', 'auto');
+  });
+
+  $('zoom').addEventListener('input', (e) => setZoom(2 ** (e.target.value / 100)));
+  zoomSync = slider($('zoom'), (v) => `${(2 ** (v / 100)).toFixed(1)}×`);
+  slider($('brush'));
+  $('brush').addEventListener('input', (e) => { state.brush = +e.target.value; });
+
+  $('undo').addEventListener('click', () => { if (mask.undo()) { syncMaskButtons(); invalidate('mask'); } });
+  $('fill').addEventListener('click', () => editMask(() => mask.fill()));
+  $('clear').addEventListener('click', () => editMask(() => mask.clear()));
+  $('auto').addEventListener('click', () => {
+    if (mask.auto) return;
+    mask.snapshot();
+    mask.auto = true;
+    syncMaskButtons();
+    invalidate('auto');
+  });
+
+  resSync = slider($('res'), (v) => `v${v}`);
+  $('res').addEventListener('input', (e) => { state.pickedVersion = +e.target.value; invalidate('frame'); });
+  slider($('contrast'), (v) => (v > 0 ? `+${v}` : v));
+  slider($('bright'), (v) => (v > 0 ? `+${v}` : v));
+  $('contrast').addEventListener('input', (e) => { state.contrast = +e.target.value; invalidate('prepare'); });
+  $('bright').addEventListener('input', (e) => { state.bright = +e.target.value; invalidate('prepare'); });
+
+  const duos = $('duos');
+  duos.innerHTML = DUOS.map(([d, l], i) => `<button class="swatch" style="--dark:${d};--light:${l}" aria-pressed="${i === state.duo}" aria-label="Colors ${i + 1}"></button>`).join('');
+  duos.addEventListener('click', (e) => {
+    const b = e.target.closest('.swatch');
+    if (!b) return;
+    state.duo = [...duos.children].indexOf(b);
+    [...duos.children].forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    invalidate('color');
+  });
+
+  // drop and paste anywhere
+  addEventListener('dragover', (e) => { e.preventDefault(); tile.dataset.drop = ''; });
+  addEventListener('dragleave', (e) => { if (!e.relatedTarget) delete tile.dataset.drop; });
+  addEventListener('drop', (e) => { e.preventDefault(); delete tile.dataset.drop; loadFile(e.dataTransfer.files[0]); });
+  addEventListener('paste', (e) => {
+    const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith('image/'));
+    if (f) loadFile(f);
+  });
+
+  new ResizeObserver(() => drawOverlay()).observe(code);
+  lit($('card'));
+}
+
+let zoomSync = () => {};
+
+// ---------- export ----------
+
+segmented($('format'), (i) => { state.svg = i === 1; syncFormat(); });
+
+function syncFormat() {
+  $('formatInfo').textContent = state.svg ? 'vector' : `${pngSize(state.n * 3)} px`;
+}
+
+async function download() {
+  const t = timer('export', state.svg ? 'svg' : 'png');
+  const s = state.n * 3, [ink, paper] = DUOS[state.duo], c = packColor(ink);
+  const img = engine.colorize(state.n, c, packColor(paper));
+  if (!state.svg) return t({ bytes: await savePng(img, paper, fileName()), size: pngSize(s) });
+  const d = img.data, r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255;
+  t({ bytes: saveSvg(s, (i) => d[i * 4] === r && d[i * 4 + 1] === g && d[i * 4 + 2] === b, ink, paper, fileName()) });
+}
+
+// ---------- boot ----------
+
+// debug hooks next to qixel.logs(): inspect state, force a pipeline pass
+Object.assign(window.qixel, { state, flush: () => { flush(); return state.n; } });
+
+function bootStep(k, s) {
+  const el = document.querySelector(`#boot [data-k="${k}"]`);
+  el.removeAttribute('data-active');
+  el.removeAttribute('data-done');
+  el.setAttribute(`data-${s}`, '');
+}
+
+async function boot() {
+  const t = timer('boot', 'ready');
+  wire();
+  bootStep('engine', 'active');
+  try {
+    engine = await loadEngine('qixel.wasm');
+  } catch (e) {
+    warn('boot', 'engine failed', String(e));
+    $('boot').innerHTML = '<svg class="icon"><use href="img/icons.svg#warn"/></svg>';
+    return;
+  }
+  bootStep('engine', 'done');
+  bootStep('image', 'active');
+  mask = new Mask(engine.maskRes);
+  state.ready = true;
+  setText($('text').value);
+  await setSource('img/demo.svg', 'demo');
+  bootStep('image', 'done');
+  bootStep('code', 'done');
+  $('boot').innerHTML = '<span class="spinner"></span>';  // later loads only need a spinner
+  t({ version: version(), n: state.n });
+}
+
+boot();

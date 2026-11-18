@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>qixel design system</title>
+<link rel="icon" href="img/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/qixel.css">
+<style>
+  /* showcase-only layout */
+  .ds { max-width: 1120px; margin: 0 auto; padding: 32px 24px 120px; }
+  .ds-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 56px; }
+  .ds-hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; margin-bottom: 72px; }
+  .ds-card { padding: 36px; min-height: 520px; display: flex; flex-direction: column; }
+  .ds-card .row-top { display: flex; justify-content: space-between; }
+  .ds-card .display { margin-top: auto; }
+  .ds-card .row-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 40px; }
+  .ds-section { margin-bottom: 28px; padding: 32px; }
+  .ds-section > header { display: flex; align-items: baseline; gap: 14px; margin-bottom: 28px; }
+  .ds-row { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+  .ds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+  .chip { border-radius: var(--r-md); overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
+  .chip i { display: block; height: 72px; }
+  .chip div { padding: 10px 12px; display: grid; gap: 2px; }
+  .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  .icons figure { margin: 0; display: grid; justify-items: center; gap: 10px; padding: 16px 4px; border-radius: var(--r-md); background: rgb(255 255 255 / .03); color: var(--text-1); }
+  .icons figcaption { font: 11px var(--mono); color: var(--text-3); }
+  .stack { display: grid; gap: 22px; max-width: 420px; }
+  .type-scale { display: grid; gap: 18px; }
+  .type-scale > div { display: grid; grid-template-columns: 120px 1fr; align-items: baseline; gap: 16px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  @media (max-width: 860px) {
+    .ds-hero, .two { grid-template-columns: 1fr; }
+    .ds-card { min-height: 440px; padding: 28px; }
+    .ds-section { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true">
+  <div class="scene__light scene__light--teal"></div>
+  <div class="scene__arc"></div>
+  <div class="scene__light scene__light--amber"></div>
+  <div class="scene__light scene__light--pink"></div>
+</div>
+
+<main class="ds">
+  <div class="ds-top">
+    <a class="brand" href="./"><svg class="icon"><use href="img/icons.svg#logo"/></svg>qixel</a>
+    <span class="meta">Design system · v1 · <a href="./" style="color:inherit">app</a></span>
+  </div>
+
+  <!-- Hero: the core composition, a frosted card over the scene -->
+  <section class="ds-hero">
+    <article class="glass glass--lit ds-card" data-lit>
+      <div class="row-top">
+        <span class="meta">qixel /<br>halftone qr</span>
+        <span class="num">01 / 05</span>
+      </div>
+      <h1 class="display">Halftone<br>QR codes.</h1>
+      <p class="meta" style="font-size:15px;margin:14px 0 0">Your image, inside the code.</p>
+      <div class="row-bottom">
+        <button class="orb orb--sm" aria-label="Next"><svg class="icon"><use href="img/icons.svg#arrow"/></svg></button>
+        <svg class="icon icon--lg" style="color:var(--text-1)"><use href="img/icons.svg#asterisk"/></svg>
+      </div>
+    </article>
+    <div class="tile" id="demoTile"><div class="tile__code"><canvas id="demo"></canvas></div></div>
+  </section>
+
+  <section class="glass ds-section">
+    <header><h2 class="title">Color</h2><span class="meta">Deep ink, frosted glass, three light sources</span></header>
+    <div class="ds-grid">
+      <div class="chip"><i style="background:var(--ink-0)"></i><div><b>ink-0</b><span class="num">#030609</span></div></div>
+      <div class="chip"><i style="background:var(--ink-1)"></i><div><b>ink-1</b><span class="num">#07121a</span></div></div>
+      <div class="chip"><i style="background:var(--ink-2)"></i><div><b>ink-2</b><span class="num">#0b2230</span></div></div>
+      <div class="chip"><i style="background:var(--ink-3)"></i><div><b>ink-3</b><span class="num">#12313f</span></div></div>
+      <div class="chip"><i style="background:var(--text-1)"></i><div><b>text-1</b><span class="num">#eef4f6</span></div></div>
+      <div class="chip"><i style="background:var(--teal)"></i><div><b>teal</b><span class="num">#46bab5</span></div></div>
+      <div class="chip"><i style="background:var(--silver)"></i><div><b>silver</b><span class="num">#c8d4dc</span></div></div>
+      <div class="chip"><i style="background:var(--pink)"></i><div><b>pink</b><span class="num">#e090ba</span></div></div>
+      <div class="chip"><i style="background:var(--amber)"></i><div><b>amber</b><span class="num">#ff8a3d</span></div></div>
+      <div class="chip"><i style="background:var(--danger)"></i><div><b>danger</b><span class="num">#ff6f7d</span></div></div>
+    </div>
+  </section>
+
+  <section class="glass ds-section">
+    <header><h2 class="title">Type</h2><span class="meta">Geist · Geist Mono</span></header>
+    <div class="type-scale">
+      <div><span class="num">display 52</span><span class="display">Mask.</span></div>
+      <div><span class="num">title 22</span><span class="title">Halftone QR codes</span></div>
+      <div><span class="num">body 15</span><span>Your image, inside the code.</span></div>
+      <div><span class="num">meta 12</span><span class="meta">qixel / halftone qr</span></div>
+      <div><span class="num">mono 12</span><span class="num">v8 · 49 × 49 · 0.6 ms</span></div>
+    </div>
+  </section>
+
+  <section class="glass ds-section">
+    <header><h2 class="title">Icons</h2><span class="meta">24 grid · 1.6 stroke · round joins</span></header>
+    <div class="icons" id="icons"></div>
+  </section>
+
+  <div class="two">
+    <section class="glass ds-section">
+      <header><h2 class="title">Orbs</h2><span class="meta">Primary actions</span></header>
+      <div class="ds-row">
+        <button class="orb orb--teal" aria-label="Add image"><svg class="icon"><use href="img/icons.svg#plus"/></svg></button>
+        <button class="orb" aria-label="Next"><svg class="icon"><use href="img/icons.svg#arrow-ne"/></svg></button>
+        <button class="orb orb--pink" aria-label="Download"><svg class="icon"><use href="img/icons.svg#download"/></svg></button>
+        <button class="orb orb--sm" aria-label="Next"><svg class="icon"><use href="img/icons.svg#arrow"/></svg></button>
+        <button class="orb orb--sm" disabled aria-label="Disabled"><svg class="icon"><use href="img/icons.svg#arrow"/></svg></button>
+      </div>
+    </section>
+    <section class="glass ds-section">
+      <header><h2 class="title">Buttons</h2><span class="meta">Tools</span></header>
+      <div class="ds-row">
+        <button class="ibtn" aria-label="Undo"><svg class="icon"><use href="img/icons.svg#undo"/></svg></button>
+        <button class="ibtn" aria-label="Auto mask"><svg class="icon"><use href="img/icons.svg#magic"/></svg></button>
+        <button class="ibtn" aria-pressed="true" aria-label="Pressed"><svg class="icon"><use href="img/icons.svg#grid"/></svg></button>
+        <button class="ibtn" aria-label="Clear"><svg class="icon"><use href="img/icons.svg#trash"/></svg></button>
+        <button class="ibtn" disabled aria-label="Disabled"><svg class="icon"><use href="img/icons.svg#center"/></svg></button>
+      </div>
+    </section>
+  </div>
+
+  <section class="glass ds-section">
+    <header><h2 class="title">Segmented</h2><span class="meta">Steps · tool toggle</span></header>
+    <div class="ds-row" style="gap:32px">
+      <nav class="seg" role="tablist" aria-label="Steps" id="tabs">
+        <span class="seg__thumb"></span>
+        <button class="seg__btn" role="tab" aria-selected="true"><svg class="icon"><use href="img/icons.svg#link"/></svg><span class="seg__label">Link</span></button>
+        <button class="seg__btn" role="tab" aria-selected="false"><svg class="icon"><use href="img/icons.svg#image"/></svg><span class="seg__label">Image</span></button>
+        <button class="seg__btn" role="tab" aria-selected="false"><svg class="icon"><use href="img/icons.svg#brush"/></svg><span class="seg__label">Mask</span></button>
+        <button class="seg__btn" role="tab" aria-selected="false"><svg class="icon"><use href="img/icons.svg#duo"/></svg><span class="seg__label">Style</span></button>
+        <button class="seg__btn" role="tab" aria-selected="false"><svg class="icon"><use href="img/icons.svg#download"/></svg><span class="seg__label">Save</span></button>
+      </nav>
+      <div class="seg seg--sm" id="tool">
+        <span class="seg__thumb"></span>
+        <button class="seg__btn" aria-pressed="true" aria-label="Paint"><svg class="icon"><use href="img/icons.svg#brush"/></svg></button>
+        <button class="seg__btn" aria-pressed="false" aria-label="Erase"><svg class="icon"><use href="img/icons.svg#eraser"/></svg></button>
+      </div>
+      <div class="ds-row" style="gap:14px">
+        <div class="seg seg--sm" id="format">
+          <span class="seg__thumb"></span>
+          <button class="seg__btn" aria-pressed="true">PNG</button>
+          <button class="seg__btn" aria-pressed="false">SVG</button>
+        </div>
+        <span class="num">2145 px</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="two">
+    <section class="glass ds-section">
+      <header><h2 class="title">Inputs</h2><span class="meta">Field · sliders</span></header>
+      <div class="stack">
+        <label class="field"><svg class="icon"><use href="img/icons.svg#link"/></svg><input value="https://qixel.eu" aria-label="Link" spellcheck="false"></label>
+        <label class="field" data-state="error"><svg class="icon"><use href="img/icons.svg#warn"/></svg><input value="Too long for a QR code…" aria-label="Error example"></label>
+        <label class="slider"><svg class="icon"><use href="img/icons.svg#grid"/></svg><input type="range" min="1" max="25" value="8" data-fmt="v"><span class="num"></span></label>
+        <label class="slider"><svg class="icon"><use href="img/icons.svg#contrast"/></svg><input type="range" min="0" max="100" value="50"><span class="num"></span></label>
+        <label class="slider"><svg class="icon"><use href="img/icons.svg#sun"/></svg><input type="range" min="-100" max="100" value="0"><span class="num"></span></label>
+      </div>
+    </section>
+    <section class="glass ds-section">
+      <header><h2 class="title">Duotone</h2><span class="meta">Presets keep scan contrast</span></header>
+      <div class="swatches" id="swatches"></div>
+      <header style="margin:40px 0 20px"><h2 class="title">Loading</h2><span class="meta">Boot · busy</span></header>
+      <div class="ds-row">
+        <span class="spinner"></span>
+        <span class="status"><span class="spinner"></span>engine</span>
+        <span class="status boot-steps">
+          <svg class="icon" data-done><use href="img/icons.svg#chip"/></svg>
+          <svg class="icon" data-active><use href="img/icons.svg#qr"/></svg>
+          <svg class="icon"><use href="img/icons.svg#image"/></svg>
+        </span>
+      </div>
+    </section>
+  </div>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="liquid" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".004 .007" numOctaves="2" seed="11" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="90" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<script type="module">
+  import { segmented, slider, lit } from './js/ui.js';
+  import { loadEngine } from './js/engine.js';
+  import { loadSource, drawSource, Mask } from './js/frame.js';
+
+  document.querySelectorAll('[data-lit]').forEach(lit);
+  segmented(document.getElementById('tabs'));
+  segmented(document.getElementById('tool'));
+  segmented(document.getElementById('format'));
+  document.querySelectorAll('.slider input').forEach((i) => slider(i, (v) => (i.dataset.fmt || '') + v));
+
+  const icons = ['logo', 'link', 'image', 'brush', 'eraser', 'duo', 'download', 'plus', 'arrow', 'arrow-ne', 'check', 'undo', 'trash', 'magic', 'grid', 'contrast', 'sun', 'zoom', 'center', 'chip', 'qr', 'type', 'move', 'asterisk', 'warn'];
+  document.getElementById('icons').innerHTML = icons.map((n) => `<figure><svg class="icon"><use href="img/icons.svg#${n}"/></svg><figcaption>${n}</figcaption></figure>`).join('');
+
+  const duos = [['#101418', '#f3f1ec'], ['#0b2230', '#d9f2ef'], ['#3a1430', '#f9dcea'], ['#1d1a5e', '#e6e8ff'], ['#4a1d06', '#ffe3c7'], ['#0e2b18', '#e2f5d6']];
+  const sw = document.getElementById('swatches');
+  sw.innerHTML = duos.map(([d, l], i) => `<button class="swatch" style="--dark:${d};--light:${l}" aria-pressed="${i === 0}" aria-label="Duotone ${i + 1}"></button>`).join('');
+  sw.addEventListener('click', (e) => {
+    const b = e.target.closest('.swatch');
+    if (!b) return;
+    sw.querySelectorAll('.swatch').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  });
+
+  // hero tile: the real engine, same pipeline as the app
+  const engine = await loadEngine('qixel.wasm');
+  const v = 10, n = v * 4 + 17, s = n * 3, view = { x: 0.5, y: 0.5, zoom: 1 };
+  engine.setText('https://qixel.eu');
+  const src = await loadSource('img/demo.svg');
+  const f = new OffscreenCanvas(s, s).getContext('2d');
+  drawSource(f, s, src, view);
+  engine.setFrame(f.getImageData(0, 0, s, s).data);
+  engine.prepare(n, 1, 1);
+  const r = engine.autoRes, a = new OffscreenCanvas(r, r).getContext('2d');
+  drawSource(a, r, src, view);
+  const mask = new Mask(engine.maskRes);
+  mask.setAlpha(engine.autoMask(a.getImageData(0, 0, r, r).data).alpha, r);
+  engine.setMask(mask.alpha());
+  engine.render(v);
+  const c = document.getElementById('demo');
+  c.width = c.height = s;
+  c.getContext('2d').putImageData(engine.colorize(n, 0xff181410, 0xffecf1f3), 0, 0);
+  document.getElementById('demoTile').style.setProperty('--qz', `${400 / (n + 8)}%`);
+</script>
+</body>
+</html>

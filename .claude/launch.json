@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "qixel",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "2323", "--directory", "docs"],
+      "port": 2323
+    }
+  ]
+}

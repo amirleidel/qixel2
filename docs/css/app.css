@@ -1,0 +1,140 @@
+/* App layout: card with stage + step panel, tabs below. Mobile stacks and pins the tabs. */
+
+.top {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  padding: 26px 32px;
+  pointer-events: none;
+}
+.top > * { pointer-events: auto; }
+
+.app {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 26px;
+  padding: 84px 24px 36px;
+}
+
+.card {
+  --stage: min(540px, calc(100svh - 236px), calc(100vw - 500px));
+  display: grid;
+  grid-template-columns: var(--stage) 360px;
+  padding: 18px;
+}
+
+.stage { width: var(--stage); }
+
+/* ---------- Stage ---------- */
+
+.tile__code { touch-action: auto; }
+body[data-step="1"] .tile__code { cursor: grab; touch-action: none; }
+body[data-step="1"] .tile__code:active { cursor: grabbing; }
+body[data-step="2"] .tile__code { cursor: none; touch-action: none; }
+
+#veil { pointer-events: none; }
+.tile__code { transition: opacity var(--t) var(--ease), filter var(--t) var(--ease); }
+.tile[data-invalid] .tile__code { opacity: .25; filter: blur(2px); }
+#overlay { pointer-events: none; }
+
+.tile[data-drop]::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: calc(var(--r-lg) + 6px);
+  box-shadow: 0 0 0 2px var(--teal), 0 0 40px -6px var(--teal);
+  pointer-events: none;
+}
+
+/* ---------- Panel ---------- */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 12px 4px 38px;
+}
+
+.panel__head { display: flex; justify-content: space-between; align-items: flex-start; }
+
+.panes { flex: 1; display: grid; margin: 28px 0 20px; }
+
+.pane {
+  grid-area: 1 / 1;
+  align-self: center;
+  display: grid;
+  gap: 22px;
+  align-content: start;
+}
+.pane[hidden] { display: none; }
+.pane .display { margin-bottom: 12px; }
+.pane[data-enter] > * { animation: pane-in var(--t-slow) var(--ease) both; }
+.pane[data-enter] > :nth-child(2) { animation-delay: 50ms; }
+.pane[data-enter] > :nth-child(3) { animation-delay: 100ms; }
+.pane[data-enter] > :nth-child(4) { animation-delay: 150ms; }
+.pane[data-enter] > :nth-child(5) { animation-delay: 200ms; }
+
+@keyframes pane-in {
+  from { opacity: 0; transform: translateY(10px); filter: blur(6px); }
+}
+
+.row { display: flex; align-items: center; gap: 12px; }
+.grow { flex: 1; }
+.row > .num { margin-left: 6px; }
+
+.hint { display: inline-flex; gap: 10px; margin-left: 10px; color: var(--text-3); }
+
+.panel__foot { display: flex; justify-content: flex-end; }
+
+.slider .num { min-width: 34px; }
+
+/* ---------- Tabs ---------- */
+
+.tabs { z-index: 2; }
+
+.noscript { position: fixed; inset: auto 0 24px; text-align: center; color: var(--text-2); }
+
+/* ---------- Mobile ---------- */
+
+@media (max-width: 920px) {
+  .top { padding: 18px 20px; }
+
+  .app {
+    place-content: start center;
+    gap: 0;
+    padding: 64px 14px calc(108px + env(safe-area-inset-bottom));
+  }
+
+  .card {
+    --stage: min(100%, 520px, calc(100svh - 300px));
+    width: min(100%, 540px);
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 12px;
+    border-radius: 30px;
+  }
+
+  .stage { width: max(var(--stage), 280px); }
+
+  .panel { width: 100%; padding: 18px 8px 6px; }
+  .panes { margin: 14px 0 16px; }
+  .pane { gap: 18px; }
+  .pane .display { margin-bottom: 4px; }
+  .display { font-size: 34px; }
+
+  .tabs {
+    position: fixed;
+    left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 380px) {
+  .seg__btn { min-width: 44px; padding: 0 10px; }
+}

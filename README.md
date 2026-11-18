@@ -1,0 +1,61 @@
+# qixel
+
+Halftone QR codes: your image, dithered into the code. Runs entirely in the browser.
+
+Every module is split into 3×3 subpixels. The center subpixel always carries the QR bit;
+inside the painted mask the eight around it carry the image, dithered with gradient-based
+adaptive error diffusion (GAED, Chung et al. 2011). Error correction is always level H.
+
+## Layout
+
+    core/        C engine (freestanding, no libc) -> docs/qixel.wasm
+      qixel.c      pipeline: tone map, GAED fields, pattern choice, constrained dither, auto mask
+      qrcodegen.*  Project Nayuki's QR encoder (MIT), included as one translation unit
+      libc/        header shims for the freestanding build
+    docs/        the site, served as-is by GitHub Pages
+      index.html   app
+      design.html  design system showcase (uses the live CSS and engine)
+      js/          main (state, pipeline, UI), engine, frame (image + mask), export, ui, log
+      css/         qixel.css (design system), app.css (layout)
+    tools/       dev checks: render.mjs (engine in Node), decode.py (ZXing/OpenCV scan test)
+    build.ps1    compiles the engine
+
+## Build
+
+Needs clang with the wasm32 target and wasm-ld (LLVM 15+). No Emscripten.
+
+    ./build.ps1
+
+`docs/qixel.wasm` is committed, so the site deploys without a build step. Rebuild after
+changing anything in `core/`.
+
+## Run locally
+
+    python -m http.server 2323 --directory docs
+
+then open http://localhost:2323. (`.claude/launch.json` has the same command.)
+
+## Deploy (GitHub Pages)
+
+1. Push this repository to GitHub.
+2. Settings → Pages → Build and deployment → Source: *Deploy from a branch*, branch `main`, folder `/docs`.
+3. `docs/CNAME` already names `qixel.eu`; confirm it as the custom domain in the same screen,
+   then point the domain's DNS at GitHub Pages (A records to 185.199.108–111.153, or a CNAME
+   for `www` to `<user>.github.io`). Delete `docs/CNAME` to serve from `<user>.github.io/<repo>/`
+   instead; all paths are relative.
+
+## Debugging
+
+The app keeps a log buffer from boot, invisible to users.
+
+- `?debug` in the URL, or `qixel.debug()` in the console: print log lines live (persists in localStorage).
+- `qixel.logs()`: everything logged so far (stage timings, chosen mask pattern, tone range, auto-mask kind, errors).
+- `qixel.state`: current app state. `qixel.flush()`: run the render pipeline now.
+
+## Verifying scans
+
+    node tools/render.mjs out.pgm https://qixel.eu 10 disc
+    python tools/decode.py out.pgm        # pip install zxing-cpp opencv-python
+
+`decode.py` reads each code sharp, blurred, downscaled and tilted. ZXing (`Z`) is the
+reference; OpenCV's detector (`C`) is known to struggle with halftone codes.
