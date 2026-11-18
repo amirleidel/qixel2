@@ -64,7 +64,7 @@
           <div class="field-wrap">
             <label class="field" id="field">
               <svg class="icon"><use href="img/icons.svg#link"/></svg>
-              <input id="text" value="https://qixel.eu" placeholder="https://" aria-label="Link or text" spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="next">
+              <input id="text" size="1" value="https://qixel.eu" placeholder="https://" aria-label="Link or text" spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="next">
             </label>
             <span class="num field__count" id="bytes" aria-live="polite"></span>
           </div>
@@ -91,12 +91,13 @@
               <button class="seg__btn" aria-pressed="false" aria-label="Fill similar"><svg class="icon"><use href="img/icons.svg#bucket"/></svg></button>
               <button class="seg__btn" aria-pressed="false" aria-label="Erase"><svg class="icon"><use href="img/icons.svg#eraser"/></svg></button>
             </div>
-            <button class="ibtn" id="undo" aria-label="Undo" disabled><svg class="icon"><use href="img/icons.svg#undo"/></svg></button>
           </div>
           <label class="slider"><svg class="icon"><use href="img/icons.svg#brush"/></svg><input type="range" id="brush" min="2" max="24" value="8" aria-label="Brush size"><span class="num"></span></label>
           <div class="row">
             <button class="ibtn" id="auto" aria-label="Auto mask" aria-pressed="true"><svg class="icon"><use href="img/icons.svg#magic"/></svg></button>
             <button class="ibtn" id="clear" aria-label="Clear"><svg class="icon"><use href="img/icons.svg#trash"/></svg></button>
+            <button class="ibtn push" id="undo" aria-label="Undo" disabled><svg class="icon"><use href="img/icons.svg#undo"/></svg></button>
+            <button class="ibtn" id="redo" aria-label="Redo" disabled><svg class="icon"><use href="img/icons.svg#redo"/></svg></button>
           </div>
         </section>
 
@@ -116,7 +117,7 @@
               <button class="seg__btn" aria-pressed="true">PNG</button>
               <button class="seg__btn" aria-pressed="false">SVG</button>
             </div>
-            <span class="num" id="formatInfo"></span>
+            <div class="picker" id="size" role="listbox" aria-label="Size" tabindex="0"><div class="picker__scroll"></div></div>
           </div>
         </section>
       </div>

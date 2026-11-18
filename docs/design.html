@@ -118,6 +118,7 @@
       <header><h2 class="title">Buttons</h2><span class="meta">Tools</span></header>
       <div class="ds-row">
         <button class="ibtn" aria-label="Undo"><svg class="icon"><use href="img/icons.svg#undo"/></svg></button>
+        <button class="ibtn" aria-label="Redo"><svg class="icon"><use href="img/icons.svg#redo"/></svg></button>
         <button class="ibtn" aria-label="Auto mask"><svg class="icon"><use href="img/icons.svg#magic"/></svg></button>
         <button class="ibtn" aria-pressed="true" aria-label="Pressed"><svg class="icon"><use href="img/icons.svg#magic"/></svg></button>
         <button class="ibtn" aria-label="Clear"><svg class="icon"><use href="img/icons.svg#trash"/></svg></button>
@@ -134,7 +135,7 @@
   </div>
 
   <section class="glass ds-section">
-    <header><h2 class="title">Segmented</h2><span class="meta">Steps · tool toggle</span></header>
+    <header><h2 class="title">Segmented</h2><span class="meta">Steps · tool toggle · format + size wheel</span></header>
     <div class="ds-row" style="gap:32px">
       <nav class="seg" role="tablist" aria-label="Steps" id="tabs">
         <span class="seg__thumb"></span>
@@ -156,7 +157,7 @@
           <button class="seg__btn" aria-pressed="true">PNG</button>
           <button class="seg__btn" aria-pressed="false">SVG</button>
         </div>
-        <span class="num">2145×2145 px</span>
+        <div class="picker" id="size" role="listbox" aria-label="Size" tabindex="0"><div class="picker__scroll"></div></div>
       </div>
     </div>
   </section>
@@ -210,17 +211,18 @@
 </svg>
 
 <script type="module">
-  import { segmented, slider, lit } from './js/ui.js';
+  import { segmented, slider, lit, picker } from './js/ui.js';
   import { loadEngine } from './js/engine.js';
-  import { loadSource, drawSource, Mask } from './js/frame.js';
+  import { loadSource, drawSource, placement, Mask } from './js/frame.js';
 
   document.querySelectorAll('[data-lit]').forEach(lit);
   segmented(document.getElementById('tabs'));
   segmented(document.getElementById('tool'));
   segmented(document.getElementById('format'));
+  picker(document.getElementById('size')).set(['2145×2145<small>px</small>', '975×975<small>px</small>', '585×585<small>px</small>']);
   document.querySelectorAll('.slider input').forEach((i) => slider(i, (v) => (i.dataset.fmt || '') + (i.min < 0 && v > 0 ? '+' : '') + v + (i.dataset.unit || '')));
 
-  const icons = ['logo', 'link', 'image', 'brush', 'bucket', 'eraser', 'duo', 'download', 'plus', 'arrow', 'arrow-ne', 'check', 'undo', 'trash', 'magic', 'grid', 'contrast', 'sun', 'zoom', 'center', 'chip', 'qr', 'type', 'move', 'asterisk', 'warn'];
+  const icons = ['logo', 'link', 'image', 'brush', 'bucket', 'eraser', 'duo', 'download', 'plus', 'arrow', 'arrow-ne', 'check', 'undo', 'redo', 'trash', 'magic', 'grid', 'contrast', 'sun', 'zoom', 'center', 'chip', 'qr', 'type', 'move', 'asterisk', 'warn'];
   document.getElementById('icons').innerHTML = icons.map((n) => `<figure><svg class="icon"><use href="img/icons.svg#${n}"/></svg><figcaption>${n}</figcaption></figure>`).join('');
 
   const duos = [['#101418', '#f3f1ec'], ['#0b2230', '#d9f2ef'], ['#3a1430', '#f9dcea'], ['#1d1a5e', '#e6e8ff'], ['#4a1d06', '#ffe3c7'], ['#0e2b18', '#e2f5d6']];
@@ -243,14 +245,15 @@
   engine.prepare(n, 1, 1);
   const r = engine.autoRes, a = new OffscreenCanvas(r, r).getContext('2d');
   drawSource(a, r, src, view);
-  const mask = new Mask(engine.maskRes);
-  mask.setAlpha(engine.autoMask(a.getImageData(0, 0, r, r).data).alpha, r);
-  engine.setMask(mask.alpha());
+  const mask = new Mask(engine.maskRes), p = placement(src, view);
+  mask.setSource(src);
+  mask.setAlpha(engine.autoMask(a.getImageData(0, 0, r, r).data).alpha, r, p);
+  engine.setMask(mask.alpha(p));
   engine.render(v);
   const c = document.getElementById('demo');
   c.width = c.height = s;
   c.getContext('2d').putImageData(engine.colorize(n, 0xff181410, 0xffecf1f3), 0, 0);
-  document.getElementById('demoTile').style.setProperty('--qz', `${400 / (n + 8)}%`);
+  document.getElementById('demoTile').style.setProperty('--code', `${100 * n / (n + 8)}%`);
 </script>
 </body>
 </html>

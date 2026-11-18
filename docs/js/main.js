@@ -2,8 +2,8 @@
 import { log, warn, timer } from './log.js';
 import { loadEngine } from './engine.js';
 import { loadSource, drawSource, placement, Mask } from './frame.js';
-import { savePng, saveSvg, pngSize } from './export.js';
-import { segmented, slider, lit } from './ui.js';
+import { savePng, saveSvg, pngSizes } from './export.js';
+import { segmented, slider, lit, picker } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const AUTO_RES = 10;  // default version floor: enough modules to carry an image
@@ -24,12 +24,15 @@ const state = {
   step: 0,
   tool: 0,  // BRUSH, BUCKET or ERASE
   svg: false,
+  size: 0,  // index into pngSizes(), 0 = largest
+  name: 'demo',  // uploaded file name without extension
   brush: 8,
   n: 0,
   ready: false,
 };
 
 const BRUSH = 0, BUCKET = 1, ERASE = 2;
+const place = () => placement(state.src, state.view);
 const version = () => Math.max(state.minVersion, state.pickedVersion ?? AUTO_RES);
 const packColor = (hex) => {
   const v = parseInt(hex.slice(1), 16);
@@ -66,7 +69,7 @@ function flush() {
     autoG ??= new OffscreenCanvas(r, r).getContext('2d', { willReadFrequently: true });
     drawSource(autoG, r, state.src, state.view);
     const { kind, alpha } = engine.autoMask(autoG.getImageData(0, 0, r, r).data);
-    mask.setAlpha(alpha, r);
+    mask.setAlpha(alpha, r, place());
     log('mask', 'auto', ['alpha', 'background', 'disc'][kind]);
     dirty.add('mask');
   }
@@ -75,13 +78,14 @@ function flush() {
     drawSource(frameG, s, state.src, state.view);
     engine.setFrame(frameG.getImageData(0, 0, s, s).data);
     dirty.add('prepare');
+    dirty.add('mask');  // the mask is anchored to the image, so it moves with the view
   }
   if (dirty.has('prepare')) {
     engine.prepare(n, 2 ** (state.contrast / 100 * 1.3), 2 ** (-state.bright / 100 * 1.2));
     dirty.add('render');
   }
   if (dirty.has('mask')) {
-    engine.setMask(mask.alpha());
+    engine.setMask(mask.alpha(place()));
     dirty.add('render');
   }
   if (dirty.has('render')) {
@@ -97,13 +101,27 @@ function flush() {
   }
   if (n !== state.n) {
     state.n = n;
-    tile.style.setProperty('--qz', `${(400 / (n + 8)).toFixed(3)}%`);
+    fitCode();
     syncFormat();
     syncRes();
   }
   dirty.clear();
   done({ v, n });
   drawOverlay();
+}
+
+// ---------- display: whole device pixels per subpixel, so every subpixel renders alike ----------
+
+function fitCode() {
+  if (!state.n) return;
+  const dpr = devicePixelRatio || 1, s = state.n * 3, room = tile.clientWidth * dpr;
+  let p = Math.round(room / (s + 24));  // nearest scale with a 4-module quiet zone
+  if (p * (s + 6) > room) p--;          // but keep at least one module of paper
+  code.style.translate = '';
+  code.style.setProperty('--code', `${(p >= 1 ? p * s : (room * s) / (s + 24)) / dpr}px`);
+  // land the top-left corner on a device pixel
+  const r = code.getBoundingClientRect(), snap = (v) => (Math.round(v * dpr) - v * dpr) / dpr;
+  code.style.translate = `${snap(r.left)}px ${snap(r.top)}px`;
 }
 
 // ---------- overlay: framing guide (Image) and halftone region (Mask) ----------
@@ -124,6 +142,11 @@ function drawOverlay() {
     g.drawImage(state.src, p.x * w, p.y * w, p.w * w, p.h * w);
     g.globalAlpha = 1;
   } else if (state.step === 2) {
+    // faint image underneath, so there is always something to paint on
+    const p = placement(state.src, state.view);
+    g.globalAlpha = 0.3;
+    g.drawImage(state.src, p.x * w, p.y * w, p.w * w, p.h * w);
+    g.globalAlpha = 1;
     const n = state.n, m = engine.freeModules(n), k = w / n;
     g.fillStyle = 'rgb(224 144 186 / .38)';
     for (let y = 0; y < n; y++)
@@ -239,7 +262,7 @@ async function setSource(url, label) {
     $('zoom').value = 0;
     zoomSync();
     mask.auto = true;
-    mask.history = [];
+    mask.setSource(state.src);
     syncMaskButtons();
     invalidate('frame', 'auto');
     flush();
@@ -254,6 +277,7 @@ async function setSource(url, label) {
 function loadFile(file) {
   if (!file || !file.type.startsWith('image/')) return;
   $('fileName').textContent = file.name || 'image';
+  state.name = (file.name || 'image').replace(/\.[^.]+$/, '') || 'image';
   $('pick').dataset.filled = '';
   const url = URL.createObjectURL(file);
   setSource(url, file.type).finally(() => URL.revokeObjectURL(url));
@@ -271,6 +295,7 @@ function setZoom(z, about = { x: 0.5, y: 0.5 }) {
 
 function syncMaskButtons() {
   $('undo').disabled = !mask.history.length;
+  $('redo').disabled = !mask.future.length;
   $('auto').setAttribute('aria-pressed', String(mask.auto));
 }
 
@@ -287,7 +312,7 @@ function bucketAt(p) {
   const t = timer('mask', 'bucket'), r = mask.res;
   bucketG ??= new OffscreenCanvas(r, r).getContext('2d', { willReadFrequently: true });
   drawSource(bucketG, r, state.src, state.view);
-  editMask(() => mask.bucket(bucketG.getImageData(0, 0, r, r).data, p));
+  editMask(() => mask.bucket(bucketG.getImageData(0, 0, r, r).data, p, place()));
   t();
 }
 
@@ -316,7 +341,7 @@ code.addEventListener('pointerdown', (e) => {
     }
     mask.snapshot();
     mask.auto = false;
-    mask.stroke(last, last, state.brush / 200, state.tool === ERASE);
+    mask.stroke(last, last, state.brush / 200, state.tool === ERASE, place());
     syncMaskButtons();
     invalidate('mask');
   } else if (pointers.size === 2) {
@@ -342,7 +367,7 @@ code.addEventListener('pointermove', (e) => {
   } else if (state.step === 2 && pointers.size === 1) {
     for (const c of e.getCoalescedEvents?.() ?? [e]) {
       const q = local(c);
-      mask.stroke(last, q, state.brush / 200, state.tool === ERASE);
+      mask.stroke(last, q, state.brush / 200, state.tool === ERASE, place());
       last = q;
     }
     invalidate('mask');
@@ -389,6 +414,7 @@ function setStep(i) {
   if (i === 2) toolSeg.select(state.tool, false);
   log('ui', 'step', i);
   drawOverlay();
+  requestAnimationFrame(fitCode);  // the card may have changed height
 }
 
 const tabs = segmented($('tabs'), setStep);
@@ -401,9 +427,13 @@ next.addEventListener('click', () => {
 
 // ---------- controls ----------
 
-const fileName = () => {
-  try { return `qixel-${new URL(state.text).hostname.replace(/^www\./, '').replace(/\W+/g, '-')}`; } catch { return 'qixel'; }
-};
+const fileName = () => `${state.name}-halftone`;
+
+function history(dir) {
+  if (!mask.step(dir)) return;
+  syncMaskButtons();
+  invalidate('mask');
+}
 
 function wire() {
   const text = $('text');
@@ -425,7 +455,13 @@ function wire() {
   brushSync = slider($('brush'), (v) => `${Math.round((v / 100) * code.clientWidth)} px`);
   $('brush').addEventListener('input', (e) => { state.brush = +e.target.value; showPreview(); });
 
-  $('undo').addEventListener('click', () => { if (mask.undo()) { syncMaskButtons(); invalidate('mask'); } });
+  $('undo').addEventListener('click', () => history(-1));
+  $('redo').addEventListener('click', () => history(1));
+  addEventListener('keydown', (e) => {
+    if (state.step !== 2 || !(e.ctrlKey || e.metaKey) || e.target.matches?.('input:not([type=range])')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' || k === 'y') { e.preventDefault(); history(k === 'y' || e.shiftKey ? 1 : -1); }
+  });
   $('clear').addEventListener('click', () => editMask(() => mask.clear()));
   $('auto').addEventListener('click', () => {
     if (mask.auto) return;
@@ -462,6 +498,9 @@ function wire() {
   });
 
   new ResizeObserver(() => { drawOverlay(); brushSync(); }).observe(code);
+  new ResizeObserver(fitCode).observe(tile);
+  addEventListener('resize', fitCode);
+  document.fonts?.ready.then(fitCode);
   lit($('card'));
 }
 
@@ -470,17 +509,22 @@ let zoomSync = () => {}, brushSync = () => {};
 // ---------- export ----------
 
 segmented($('format'), (i) => { state.svg = i === 1; syncFormat(); });
+const sizes = picker($('size'), (i) => { state.size = i; });
 
 function syncFormat() {
-  const w = pngSize(state.n * 3);
-  $('formatInfo').textContent = state.svg ? '' : `${w}×${w} px`;
+  $('size').toggleAttribute('data-off', state.svg);
+  const list = pngSizes(state.n * 3);
+  sizes.set(list.map((w) => `${w}×${w}<small>px</small>`), Math.min(state.size, list.length - 1));
 }
 
 async function download() {
   const t = timer('export', state.svg ? 'svg' : 'png');
   const s = state.n * 3, [ink, paper] = DUOS[state.duo], c = packColor(ink);
   const img = engine.colorize(state.n, c, packColor(paper));
-  if (!state.svg) return t({ bytes: await savePng(img, paper, fileName()), size: pngSize(s) });
+  if (!state.svg) {
+    const size = pngSizes(s)[sizes.index];
+    return t({ bytes: await savePng(img, paper, fileName(), size), size });
+  }
   const d = img.data, r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255;
   t({ bytes: saveSvg(s, (i) => d[i * 4] === r && d[i * 4 + 1] === g && d[i * 4 + 2] === b, ink, paper, fileName()) });
 }
@@ -489,6 +533,7 @@ async function download() {
 
 // debug hooks next to qixel.logs(): inspect state, force a pipeline pass
 Object.assign(window.qixel, { state, flush: () => { flush(); return state.n; } });
+Object.defineProperties(window.qixel, { engine: { get: () => engine }, mask: { get: () => mask } });
 
 function bootStep(k, s) {
   const el = document.querySelector(`#boot [data-k="${k}"]`);

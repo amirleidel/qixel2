@@ -53,6 +53,96 @@ export function segmented(root, onSelect) {
   return { select, get index() { return btns.findIndex((x) => x.getAttribute(attr) === 'true'); } };
 }
 
+/**
+ * Wheel picker: native scroll with snapping, plus mouse drag, stepped wheel, click and arrow keys.
+ * Items fade and tilt with their distance from the centre row.
+ */
+export function picker(root, onSelect) {
+  const scroller = root.querySelector('.picker__scroll');
+  let items = [], index = 0, raf = 0, settle = 0, drag = null, acc = 0;
+  const row = () => items[0]?.offsetHeight || 36;
+
+  const paint = () => {
+    raf = 0;
+    const h = row(), mid = scroller.scrollTop / h;
+    items.forEach((el, i) => {
+      const d = i - mid, a = Math.abs(d);
+      el.style.opacity = Math.max(0.12, 1 - a * 0.6);
+      el.style.transform = `rotateX(${-d * 24}deg) scale(${1 - Math.min(a, 2) * 0.07})`;
+    });
+  };
+  const commit = () => {
+    const i = Math.max(0, Math.min(items.length - 1, Math.round(scroller.scrollTop / row())));
+    items.forEach((el, j) => el.setAttribute('aria-selected', String(i === j)));
+    if (i !== index) { index = i; onSelect?.(i); }
+  };
+  const go = (i, smooth = true) => {
+    i = Math.max(0, Math.min(items.length - 1, i));
+    scroller.scrollTo({ top: i * row(), behavior: smooth ? 'smooth' : 'instant' });
+  };
+
+  scroller.addEventListener('scroll', () => {
+    raf ||= requestAnimationFrame(paint);
+    clearTimeout(settle);
+    settle = setTimeout(commit, 120);  // scrollend is not everywhere yet
+  }, { passive: true });
+
+  // one row per wheel notch; trackpads accumulate
+  root.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    acc += e.deltaY;
+    if (Math.abs(acc) < 40) return;
+    go(Math.round(scroller.scrollTop / row()) + Math.sign(acc));
+    acc = 0;
+  }, { passive: false });
+
+  // mouse drag (touch already scrolls natively)
+  scroller.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    drag = { y: e.clientY, top: scroller.scrollTop, moved: false };
+    scroller.setPointerCapture(e.pointerId);
+    scroller.style.scrollSnapType = 'none';
+  });
+  scroller.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dy = e.clientY - drag.y;
+    if (Math.abs(dy) > 3) drag.moved = true;
+    scroller.scrollTop = drag.top - dy;
+  });
+  const drop = () => {
+    if (!drag) return;
+    scroller.style.scrollSnapType = '';
+    if (drag.moved) go(Math.round(scroller.scrollTop / row()));
+    setTimeout(() => { drag = null; });  // lets the click handler see the drag
+  };
+  scroller.addEventListener('pointerup', drop);
+  scroller.addEventListener('pointercancel', drop);
+
+  scroller.addEventListener('click', (e) => {
+    const el = e.target.closest('.picker__item');
+    if (!el || drag?.moved) return;
+    go(items.indexOf(el));
+    root.focus({ preventScroll: true });
+  });
+  root.addEventListener('keydown', (e) => {
+    const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    go(index + d);
+  });
+
+  return {
+    /** labels: HTML strings; keeps the selected index when it still exists. */
+    set(labels, i = index) {
+      scroller.innerHTML = labels.map((l) => `<div class="picker__item" role="option">${l}</div>`).join('');
+      items = [...scroller.children];
+      index = Math.max(0, Math.min(items.length - 1, i));
+      requestAnimationFrame(() => { go(index, false); paint(); commit(); });
+    },
+    get index() { return index; },
+  };
+}
+
 /** Range input: paints the filled track and mirrors the value into the row's .num. */
 export function slider(input, format = (v) => v) {
   const out = input.closest('.slider')?.querySelector('.num');

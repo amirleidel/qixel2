@@ -50,7 +50,7 @@ The app keeps a log buffer from boot, invisible to users.
 
 - `?debug` in the URL, or `qixel.debug()` in the console: print log lines live (persists in localStorage).
 - `qixel.logs()`: everything logged so far (stage timings, chosen mask pattern, tone range, auto-mask kind, errors).
-- `qixel.state`: current app state. `qixel.flush()`: run the render pipeline now.
+- `qixel.state`: current app state. `qixel.flush()`: run the render pipeline now. `qixel.engine`, `qixel.mask`: live engine and mask objects.
 
 ## Verifying scans
 

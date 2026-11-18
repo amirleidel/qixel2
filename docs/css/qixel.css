@@ -237,17 +237,17 @@ button { cursor: pointer; }
   transition: max-width var(--t) var(--ease), opacity var(--t-fast), margin var(--t) var(--ease);
 }
 .orb--cta {
-  --c: var(--amber);
-  color: #2b1103;
-  background: radial-gradient(130% 160% at 28% 0%, #ffd2ad, var(--c) 48%, #c4501a 100%);
+  --c: #d4936a;
+  color: #2a160b;
+  background: linear-gradient(180deg, #e9bc9c, var(--c) 55%, #b8724b);
   box-shadow:
-    0 0 0 1px rgb(255 255 255 / .14),
-    inset 0 1px 0 rgb(255 255 255 / .65),
-    inset 0 -3px 8px rgb(110 30 0 / .35),
-    0 0 34px -6px var(--c),
-    0 14px 30px -12px rgb(0 0 0 / .7);
+    0 0 0 1px rgb(255 255 255 / .1),
+    inset 0 1px 0 rgb(255 255 255 / .45),
+    inset 0 -2px 5px rgb(90 35 10 / .25),
+    0 0 18px -10px var(--c),
+    0 12px 26px -14px rgb(0 0 0 / .7);
 }
-.orb--cta:hover { box-shadow: 0 0 0 1px rgb(255 255 255 / .2), inset 0 1px 0 rgb(255 255 255 / .65), inset 0 -3px 8px rgb(110 30 0 / .35), 0 0 46px -4px var(--c), 0 14px 30px -12px rgb(0 0 0 / .7); }
+.orb--cta:hover { filter: brightness(1.06); box-shadow: 0 0 0 1px rgb(255 255 255 / .14), inset 0 1px 0 rgb(255 255 255 / .45), inset 0 -2px 5px rgb(90 35 10 / .25), 0 0 24px -10px var(--c), 0 12px 26px -14px rgb(0 0 0 / .7); }
 .orb--cta:hover .icon { transform: translateY(1px); }
 .orb--cta .orb__label { max-width: 120px; opacity: 1; margin-left: 10px; }
 .orb--morph:hover { transform: scale(1.03); }
@@ -478,6 +478,59 @@ button { cursor: pointer; }
 .slider input:focus-visible { outline: 0; }
 .slider input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgb(255 255 255 / .2), 0 0 16px -2px rgb(200 212 220 / .5); }
 
+/* ---------- Picker wheel ---------- */
+
+.picker {
+  --row: 36px;
+  position: relative;
+  width: 148px;
+  outline: 0;
+  transition: opacity var(--t) var(--ease);
+}
+/* soft highlight behind the centre row, no rules */
+.picker::before {
+  content: "";
+  position: absolute;
+  inset: var(--row) 0;
+  border-radius: 12px;
+  background: rgb(255 255 255 / .07);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .06);
+  pointer-events: none;
+}
+.picker:focus-visible::before { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .3); }
+.picker__scroll {
+  position: relative;
+  height: calc(var(--row) * 3);
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding-block: var(--row);
+  perspective: 260px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-mask: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  mask: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+}
+.picker__scroll::-webkit-scrollbar { display: none; }
+.picker__scroll:active { cursor: grabbing; }
+.picker__item {
+  height: var(--row);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  scroll-snap-align: center;
+  font: 500 16px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+  color: var(--text-1);
+  will-change: transform, opacity;
+}
+.picker__item small { font: 500 11px/1 var(--mono); color: var(--text-2); }
+.picker[data-off] { opacity: .3; pointer-events: none; }
+
 /* ---------- Duotone swatches ---------- */
 
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -535,11 +588,11 @@ button { cursor: pointer; }
 
 .tile {
   --paper: #f3f1ec;
-  --qz: 8%;
   position: relative;
+  display: grid;
+  place-items: center;
   width: 100%;
   aspect-ratio: 1;
-  padding: var(--qz);
   border-radius: var(--r-lg);
   background: var(--paper);
   box-shadow:
@@ -549,7 +602,8 @@ button { cursor: pointer; }
   transition: background var(--t) var(--ease);
 }
 
-.tile__code { position: relative; width: 100%; height: 100%; }
+/* --code is set from JS to a whole number of device pixels per subpixel */
+.tile__code { position: relative; width: var(--code, 84%); aspect-ratio: 1; }
 
 .tile canvas {
   position: absolute;

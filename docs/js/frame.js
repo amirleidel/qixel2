@@ -34,52 +34,101 @@ export function drawSource(g, size, src, view) {
   g.drawImage(src, p.x * size, p.y * size, p.w * size, p.h * size);
 }
 
-/** Painted halftone region: white = image, transparent = plain QR. */
+const MASK_MAX = 768;  // long side of the image-space mask
+
+/**
+ * Painted halftone region: white = image, transparent = plain QR.
+ * Stored in image space, so it moves and zooms with the image. Callers work in frame
+ * units and pass the image placement p from placement(); res is the side of frame-space views.
+ */
 export class Mask {
   constructor(res) {
     this.res = res;
     this.canvas = document.createElement('canvas');
-    this.canvas.width = this.canvas.height = res;
     this.g = this.canvas.getContext('2d', { willReadFrequently: true });
+    this.view = new OffscreenCanvas(res, res);  // frame-space scratch
+    this.vg = this.view.getContext('2d', { willReadFrequently: true });
     this.auto = true;  // follows the image until the user paints
     this.history = [];
+    this.future = [];
+  }
+
+  /** Sizes the mask to a new image; empties it and its history. */
+  setSource(src) {
+    const k = Math.min(1, MASK_MAX / Math.max(src.width, src.height));
+    this.canvas.width = Math.max(1, Math.round(src.width * k));
+    this.canvas.height = Math.max(1, Math.round(src.height * k));
+    this.reset();
+  }
+
+  // history keeps alpha only: a quarter of the RGBA size
+  state() {
+    const { width: w, height: h } = this.canvas, d = this.g.getImageData(0, 0, w, h).data;
+    const a = new Uint8Array(w * h);
+    for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3];
+    return { a, auto: this.auto };
+  }
+
+  restore({ a, auto }) {
+    const { width: w, height: h } = this.canvas, img = new ImageData(w, h), d = img.data;
+    d.fill(255);
+    for (let i = 0; i < a.length; i++) d[i * 4 + 3] = a[i];
+    this.g.putImageData(img, 0, 0);
+    this.auto = auto;
   }
 
   snapshot() {
-    this.history.push({ data: this.g.getImageData(0, 0, this.res, this.res), auto: this.auto });
+    this.history.push(this.state());
     if (this.history.length > 30) this.history.shift();
+    this.future = [];
   }
 
-  undo() {
-    const h = this.history.pop();
+  /** Steps back (dir -1) or forward (+1) through the history. */
+  step(dir) {
+    const [from, to] = dir < 0 ? [this.history, this.future] : [this.future, this.history];
+    const h = from.pop();
     if (!h) return false;
-    this.g.putImageData(h.data, 0, 0);
-    this.auto = h.auto;
+    to.push(this.state());
+    this.restore(h);
     return true;
   }
 
-  stroke(a, b, radius, erase) {
-    const g = this.g, r = this.res;
+  reset() { this.history = []; this.future = []; }
+
+  /** Frame units -> mask pixels for placement p. */
+  local(f, p) {
+    return { x: ((f.x - p.x) / p.w) * this.canvas.width, y: ((f.y - p.y) / p.h) * this.canvas.height };
+  }
+
+  stroke(a, b, radius, erase, p) {
+    const g = this.g, m = this.local(a, p), n = this.local(b, p);
     g.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
-    g.strokeStyle = g.fillStyle = '#fff';
+    g.strokeStyle = '#fff';
     g.lineCap = 'round';
-    g.lineWidth = radius * 2 * r;
+    g.lineWidth = (radius * 2 * this.canvas.width) / p.w;
     g.beginPath();
-    g.moveTo(a.x * r, a.y * r);
-    g.lineTo(b.x * r + 0.01, b.y * r);
+    g.moveTo(m.x, m.y);
+    g.lineTo(n.x + 0.01, n.y);
     g.stroke();
     g.globalCompositeOperation = 'source-over';
   }
 
+  /** Draws a frame-space image (covering the whole frame) into the mask. */
+  paste(c, p) {
+    const o = this.local({ x: 0, y: 0 }, p), w = this.canvas.width / p.w, h = this.canvas.height / p.h;
+    this.g.imageSmoothingQuality = 'high';
+    this.g.drawImage(c, o.x, o.y, w, h);
+  }
+
   /**
-   * Adds the connected region of similar color around p (frame units).
+   * Adds the connected region of similar color around pt (frame units).
    * rgba: res x res frame pixels. A pixel joins when it is close to the neighbour it was
    * reached from (follows gradients) and not too far from the seed (stops slow drifts).
    */
-  bucket(rgba, p) {
+  bucket(rgba, pt, p) {
     const r = this.res, LOCAL = 40, SEED = 330;
-    const x0 = Math.min(r - 1, Math.max(0, Math.floor(p.x * r)));
-    const y0 = Math.min(r - 1, Math.max(0, Math.floor(p.y * r)));
+    const x0 = Math.min(r - 1, Math.max(0, Math.floor(pt.x * r)));
+    const y0 = Math.min(r - 1, Math.max(0, Math.floor(pt.y * r)));
     const dist = (i, j) => {
       const ai = rgba[i + 3], aj = rgba[j + 3];
       if (ai < 16 && aj < 16) return 0;  // transparent counts as one color
@@ -101,7 +150,7 @@ export class Mask {
       if (k >= r) visit(k, k - r);
       if (k < r * r - r) visit(k, k + r);
     }
-    const img = this.g.getImageData(0, 0, r, r), d = img.data;
+    const img = new ImageData(r, r), d = img.data;
     for (let k = 0; k < hit.length; k++) {
       // one pixel of growth covers anti-aliased borders
       const x = k % r;
@@ -109,26 +158,30 @@ export class Mask {
         d[k * 4] = d[k * 4 + 1] = d[k * 4 + 2] = d[k * 4 + 3] = 255;
       }
     }
-    this.g.putImageData(img, 0, 0);
+    this.vg.putImageData(img, 0, 0);
+    this.paste(this.view, p);
   }
 
-  clear() { this.g.clearRect(0, 0, this.res, this.res); }
+  clear() { this.g.clearRect(0, 0, this.canvas.width, this.canvas.height); }
 
-  /** alpha: ares x ares bytes (0/255), scaled up smoothly. */
-  setAlpha(alpha, ares) {
+  /** Replaces the mask with a frame-space alpha (ares x ares bytes, 0/255), scaled up smoothly. */
+  setAlpha(alpha, ares, p) {
     const small = new ImageData(ares, ares), d = small.data;
     d.fill(255);
     for (let i = 0; i < alpha.length; i++) d[i * 4 + 3] = alpha[i];
     this.small ??= new OffscreenCanvas(ares, ares);
     this.small.getContext('2d').putImageData(small, 0, 0);
     this.clear();
-    this.g.imageSmoothingQuality = 'high';
-    this.g.drawImage(this.small, 0, 0, this.res, this.res);
+    this.paste(this.small, p);
   }
 
-  alpha() {
-    const d = this.g.getImageData(0, 0, this.res, this.res).data;
-    const out = new Uint8Array(this.res * this.res);
+  /** The mask as seen through the frame: res x res alpha bytes. */
+  alpha(p) {
+    const r = this.res, vg = this.vg;
+    vg.clearRect(0, 0, r, r);
+    vg.imageSmoothingQuality = 'high';
+    vg.drawImage(this.canvas, p.x * r, p.y * r, p.w * r, p.h * r);
+    const d = vg.getImageData(0, 0, r, r).data, out = new Uint8Array(r * r);
     for (let i = 0; i < out.length; i++) out[i] = d[i * 4 + 3];
     return out;
   }

@@ -10,6 +10,8 @@
   pointer-events: none;
 }
 .top > * { pointer-events: auto; }
+.top .brand { font-size: 34px; gap: 16px; }
+.top .brand .icon { width: 40px; height: 40px; }
 
 .app {
   min-height: 100vh;
@@ -18,11 +20,11 @@
   place-content: center;
   justify-items: center;
   gap: 26px;
-  padding: 84px 24px 36px;
+  padding: 96px 24px 36px;
 }
 
 .card {
-  --stage: min(540px, calc(100svh - 244px), calc(100vw - 500px));
+  --stage: min(540px, calc(100svh - 256px), calc(100vw - 500px));
   display: grid;
   grid-template-columns: var(--stage) 360px;
   padding: 18px;
@@ -85,6 +87,7 @@ body[data-step="1"] .tile__hints { opacity: 1; transform: none; }
   align-content: start;
 }
 .pane[hidden] { display: none; }
+.pane > * { min-width: 0; }
 .pane .display { margin-bottom: 12px; }
 .pane[data-enter] > * { animation: pane-in var(--t-slow) var(--ease) both; }
 .pane[data-enter] > :nth-child(2) { animation-delay: 50ms; }
@@ -98,6 +101,7 @@ body[data-step="1"] .tile__hints { opacity: 1; transform: none; }
 
 .row { display: flex; align-items: center; gap: 12px; }
 .grow { flex: 1; }
+.push { margin-left: auto; }
 .row > .num { margin-left: 6px; }
 
 
@@ -128,24 +132,26 @@ body[data-step="1"] .tile__hints { opacity: 1; transform: none; }
 /* ---------- Mobile ---------- */
 
 @media (max-width: 920px) {
-  .top { padding: 18px 20px; }
+  .top { padding: 16px 20px; }
 
+  /* fixed track: the card keeps its width whatever the active pane holds */
   .app {
+    grid-template-columns: minmax(0, 540px);
     place-content: start center;
     gap: 0;
-    padding: 64px 14px calc(108px + env(safe-area-inset-bottom));
+    padding: 72px 14px calc(108px + env(safe-area-inset-bottom));
   }
 
   .card {
-    --stage: min(100%, 520px, calc(100svh - 300px));
-    width: min(100%, 540px);
-    grid-template-columns: 1fr;
+    --stage: min(100%, 520px, max(calc(100svh - 308px), 220px));
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     padding: 12px;
     border-radius: 30px;
   }
 
-  .stage { width: max(var(--stage), 280px); }
+  .stage { width: var(--stage); }
 
   .panel { width: 100%; padding: 18px 8px 6px; }
   .panes { margin: 14px 0 16px; }
