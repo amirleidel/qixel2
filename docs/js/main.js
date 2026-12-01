@@ -3,14 +3,12 @@ import { log, warn, timer } from './log.js';
 import { loadEngine } from './engine.js';
 import { loadSource, drawSource, placement, Mask } from './frame.js';
 import { savePng, saveSvg, pngSizes } from './export.js';
-import { segmented, slider, lit, picker } from './ui.js';
+import { segmented, slider, lit, picker, choice } from './ui.js';
+import { compose, drawCode, paint, toSvg, SvgPen, FRAMES, EYES, FONT, frameIcon, eyeIcon } from './design.js';
 
 const $ = (id) => document.getElementById(id);
 const AUTO_RES = 10;  // default version floor: enough modules to carry an image
-const DUOS = [
-  ['#101418', '#f3f1ec'], ['#0b2230', '#dff3f0'], ['#3a1430', '#fbe1ee'],
-  ['#1d1a5e', '#e9eaff'], ['#4a1d06', '#ffe6cc'], ['#0e2b18', '#e4f5da'],
-];
+const COLORS = { ink: '#101418', paper: '#f3f1ec' };
 
 const state = {
   text: '',
@@ -20,7 +18,7 @@ const state = {
   view: { x: 0.5, y: 0.5, zoom: 1 },
   contrast: 0,
   bright: 0,
-  duo: 0,
+  design: { frame: 'none', round: false, text: 'Scan me', dots: false, ring: 'square', center: 'square' },
   step: 0,
   tool: 0,  // BRUSH, BUCKET or ERASE
   svg: false,
@@ -40,13 +38,14 @@ const packColor = (hex) => {
 };
 
 let engine, mask;
-const out = $('out'), veil = $('veil'), overlay = $('overlay'), code = $('code'), tile = $('tile');
+const out = $('out'), veil = $('veil'), overlay = $('overlay'), code = $('code'), tile = $('tile'), label = $('label');
 const outG = out.getContext('2d');
 const frame = document.createElement('canvas');
 const frameG = frame.getContext('2d', { willReadFrequently: true });
 let autoG;  // small canvas for auto-mask analysis, sized once the engine reports its resolution
+let bits, free, art, comp;  // dark subpixels, halftoned modules, code path, laid-out design
 
-// ---------- pipeline: frame -> prepare -> mask -> render -> color ----------
+// ---------- pipeline: frame -> prepare -> mask -> render -> color -> art -> show ----------
 
 const dirty = new Set();
 let raf = 0;
@@ -94,34 +93,88 @@ function flush() {
     dirty.add('color');
   }
   if (dirty.has('color')) {
-    const [ink, paper] = DUOS[state.duo];
-    if (out.width !== s) out.width = out.height = s;
-    outG.putImageData(engine.colorize(n, packColor(ink), packColor(paper)), 0, 0);
-    tile.style.setProperty('--paper', paper);
+    const d = engine.colorize(n, 0xff000000, 0xffffffff).data;
+    bits = new Uint8Array(s * s);
+    for (let i = 0; i < bits.length; i++) bits[i] = d[i * 4] === 0;
+    free = engine.freeModules(n).slice();
+    dirty.add('art');
+  }
+  if (dirty.has('art')) {
+    art = new Path2D();
+    drawCode(art, n, bits, free, state.design.dots);
+    dirty.add('show');
   }
   if (n !== state.n) {
     state.n = n;
-    fitCode();
-    syncFormat();
     syncRes();
   }
+  if (dirty.has('show')) show();
   dirty.clear();
   done({ v, n });
   drawOverlay();
 }
 
-// ---------- display: whole device pixels per subpixel, so every subpixel renders alike ----------
+// ---------- display: the design fitted to the tile; the lightbox shows it pixel-exact ----------
 
-function fitCode() {
-  if (!state.n) return;
-  const dpr = devicePixelRatio || 1, s = state.n * 3, room = tile.clientWidth * dpr;
-  let p = Math.round(room / (s + 24));  // nearest scale with a 4-module quiet zone
-  if (p * (s + 6) > room) p--;          // but keep at least one module of paper
-  code.style.translate = '';
-  code.style.setProperty('--code', `${(p >= 1 ? p * s : (room * s) / (s + 24)) / dpr}px`);
-  // land the top-left corner on a device pixel
-  const r = code.getBoundingClientRect(), snap = (v) => (Math.round(v * dpr) - v * dpr) / dpr;
-  code.style.translate = `${snap(r.left)}px ${snap(r.top)}px`;
+let measureG;
+const measure = (str) => {
+  measureG ??= new OffscreenCanvas(1, 1).getContext('2d');
+  measureG.font = `600 100px ${FONT}`;
+  return measureG.measureText(str).width / 100;
+};
+
+let shownSize = '';
+function show() {
+  if (!art) return;
+  comp = compose(state.n, state.design, measure);
+  const dpr = devicePixelRatio || 1, px = Math.round(tile.clientWidth * dpr);
+  if (!px) return;
+  if (out.width !== px) out.width = out.height = px;
+  const k = px / Math.max(comp.w, comp.h), ox = (px - comp.w * k) / 2, oy = (px - comp.h * k) / 2;
+  outG.clearRect(0, 0, px, px);
+  paint(outG, comp, art, k, ox, oy, COLORS, false);
+  // the code element (overlay, veil, pointer area) sits exactly on the code
+  const pc = (v) => `${(v / px) * 100}%`;
+  Object.assign(code.style, { left: pc(ox + comp.x * k), top: pc(oy + comp.y * k), width: pc(state.n * k) });
+  const l = comp.label;
+  label.hidden = !l;
+  if (l) {
+    Object.assign(label.style, {
+      left: pc(ox + (comp.x + l.x) * k), top: pc(oy + (comp.y + l.y) * k),
+      width: pc(l.w * k), height: pc(l.h * k), fontSize: `${(l.size * k) / dpr}px`,
+    });
+  }
+  if (`${comp.w}x${comp.h}` !== shownSize) { shownSize = `${comp.w}x${comp.h}`; syncFormat(); }
+  if (box.dataset.open !== undefined) openBox();
+}
+
+const box = $('lightbox'), boxCanvas = box.querySelector('canvas');
+
+function openBox() {
+  if (!comp) return;
+  const dpr = devicePixelRatio || 1;
+  const fit = Math.min((innerWidth * dpr * 0.9) / comp.w, (innerHeight * dpr * 0.86) / comp.h) / 3;
+  const p = Math.max(1, Math.floor(fit)), w = comp.w * 3 * p, h = comp.h * 3 * p;
+  boxCanvas.width = w;
+  boxCanvas.height = h;
+  paint(boxCanvas.getContext('2d'), comp, art, 3 * p, 0, 0, COLORS);
+  // whole device pixels for size and position
+  Object.assign(boxCanvas.style, {
+    width: `${w / dpr}px`, height: `${h / dpr}px`,
+    left: `${Math.round((innerWidth * dpr - w) / 2) / dpr}px`, top: `${Math.round((innerHeight * dpr - h) / 2) / dpr}px`,
+  });
+  if (box.hidden) {
+    box.hidden = false;
+    void box.offsetWidth;
+    box.dataset.open = '';
+    log('ui', 'preview', { p, w, h });
+  }
+}
+
+function closeBox() {
+  if (box.dataset.open === undefined) return;
+  delete box.dataset.open;
+  setTimeout(() => { if (box.dataset.open === undefined) box.hidden = true; }, 320);
 }
 
 // ---------- overlay: framing guide (Image) and halftone region (Mask) ----------
@@ -206,7 +259,7 @@ function reveal() {
   veil.width = veil.height = s;
   const g = veil.getContext('2d'), img = g.createImageData(s, s), d = img.data;
   const noise = new Float32Array(s * s).map(() => Math.random());
-  new Uint32Array(d.buffer).fill(packColor(DUOS[state.duo][1]));
+  new Uint32Array(d.buffer).fill(packColor(COLORS.paper));
   const t0 = performance.now(), dur = 900;
   const step = (now) => {
     const t = Math.min(1, (now - t0) / dur), e = 1 - (1 - t) ** 3;
@@ -396,7 +449,8 @@ code.addEventListener('dblclick', () => { if (state.step === 1) $('recenter').cl
 
 // ---------- steps ----------
 
-const STEPS = 5;
+const STEPS = 6;
+const EDIT = [1, 2];  // steps that use the pointer on the code
 const next = $('next');
 
 function setStep(i) {
@@ -414,7 +468,6 @@ function setStep(i) {
   if (i === 2) toolSeg.select(state.tool, false);
   log('ui', 'step', i);
   drawOverlay();
-  requestAnimationFrame(fitCode);  // the card may have changed height
 }
 
 const tabs = segmented($('tabs'), setStep);
@@ -478,15 +531,7 @@ function wire() {
   $('contrast').addEventListener('input', (e) => { state.contrast = +e.target.value; invalidate('prepare'); });
   $('bright').addEventListener('input', (e) => { state.bright = +e.target.value; invalidate('prepare'); });
 
-  const duos = $('duos');
-  duos.innerHTML = DUOS.map(([d, l], i) => `<button class="swatch" style="--dark:${d};--light:${l}" aria-pressed="${i === state.duo}" aria-label="Colors ${i + 1}"></button>`).join('');
-  duos.addEventListener('click', (e) => {
-    const b = e.target.closest('.swatch');
-    if (!b) return;
-    state.duo = [...duos.children].indexOf(b);
-    [...duos.children].forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    invalidate('color');
-  });
+  wireDesign();
 
   // drop and paste anywhere
   addEventListener('dragover', (e) => { e.preventDefault(); tile.dataset.drop = ''; });
@@ -498,10 +543,44 @@ function wire() {
   });
 
   new ResizeObserver(() => { drawOverlay(); brushSync(); }).observe(code);
-  new ResizeObserver(fitCode).observe(tile);
-  addEventListener('resize', fitCode);
-  document.fonts?.ready.then(fitCode);
+  new ResizeObserver(() => invalidate('show')).observe(tile);
+  addEventListener('resize', () => invalidate('show'));
+  document.fonts?.load(`600 16px ${FONT}`).then(() => invalidate('show'));
+
+  tile.addEventListener('click', (e) => {
+    if (EDIT.includes(state.step) || e.target === label || tile.matches('[data-busy], [data-invalid]')) return;
+    openBox();
+  });
+  box.addEventListener('click', closeBox);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') closeBox(); });
   lit($('card'));
+}
+
+// ---------- customize: frame, pixels, eyes ----------
+
+function wireDesign() {
+  const d = state.design, set = (patch, stage = 'show') => { Object.assign(d, patch); invalidate(stage); };
+  const subs = document.querySelectorAll('[data-sub]');
+  segmented($('dtab'), (i) => subs.forEach((el, j) => { el.hidden = i !== j; }));
+
+  const frames = $('frames');
+  const icons = () => FRAMES.forEach((f, i) => { frames.children[i].innerHTML = frameIcon(f, d.round); });
+  frames.innerHTML = FRAMES.map((f) => `<button class="opt" aria-label="${f}"></button>`).join('');
+  icons();
+  choice(frames, FRAMES.indexOf(d.frame), (i) => set({ frame: FRAMES[i] }));
+  $('round').checked = d.round;
+  $('round').addEventListener('change', (e) => { set({ round: e.target.checked }); icons(); });
+
+  choice($('pixels'), +d.dots, (i) => set({ dots: i === 1 }, 'art'));
+
+  $('rings').innerHTML = EYES.map((k) => `<button class="opt opt--sm" aria-label="${k} eye">${eyeIcon(k, 'ring')}</button>`).join('');
+  $('centers').innerHTML = EYES.map((k) => `<button class="opt opt--sm" aria-label="${k} center">${eyeIcon(k, 'center')}</button>`).join('');
+  choice($('rings'), EYES.indexOf(d.ring), (i) => set({ ring: EYES[i] }));
+  choice($('centers'), EYES.indexOf(d.center), (i) => set({ center: EYES[i] }));
+
+  label.value = d.text;
+  label.addEventListener('input', () => set({ text: label.value }));
+  label.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'Escape') label.blur(); });
 }
 
 let zoomSync = () => {}, brushSync = () => {};
@@ -513,26 +592,30 @@ const sizes = picker($('size'), (i) => { state.size = i; });
 
 function syncFormat() {
   $('size').toggleAttribute('data-off', state.svg);
-  const list = pngSizes(state.n * 3);
-  sizes.set(list.map((w) => `${w}×${w}<small>px</small>`), Math.min(state.size, list.length - 1));
+  if (!comp) return;
+  const list = pngSizes(comp);
+  sizes.set(list.map(({ w, h }) => `${w}×${h}<small>px</small>`), Math.min(state.size, list.length - 1));
 }
 
 async function download() {
+  if (!comp) return;
   const t = timer('export', state.svg ? 'svg' : 'png');
-  const s = state.n * 3, [ink, paper] = DUOS[state.duo], c = packColor(ink);
-  const img = engine.colorize(state.n, c, packColor(paper));
-  if (!state.svg) {
-    const size = pngSizes(s)[sizes.index];
-    return t({ bytes: await savePng(img, paper, fileName(), size), size });
+  if (state.svg) {
+    const p = new SvgPen();
+    drawCode(p, state.n, bits, free, state.design.dots);
+    return t({ bytes: saveSvg(toSvg(comp, p.d, COLORS, state.design.dots), fileName()) });
   }
-  const d = img.data, r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255;
-  t({ bytes: saveSvg(s, (i) => d[i * 4] === r && d[i * 4 + 1] === g && d[i * 4 + 2] === b, ink, paper, fileName()) });
+  const { p, w, h } = pngSizes(comp)[sizes.index], c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  paint(c.getContext('2d'), comp, art, 3 * p, 0, 0, COLORS);
+  t({ bytes: await savePng(c, fileName()), w, h });
 }
 
 // ---------- boot ----------
 
 // debug hooks next to qixel.logs(): inspect state, force a pipeline pass
-Object.assign(window.qixel, { state, flush: () => { flush(); return state.n; } });
+Object.assign(window.qixel, { state, flush: () => { flush(); return state.n; }, design: (patch) => { Object.assign(state.design, patch); invalidate('art'); flush(); return comp; } });
 Object.defineProperties(window.qixel, { engine: { get: () => engine }, mask: { get: () => mask } });
 
 function bootStep(k, s) {

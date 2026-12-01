@@ -143,6 +143,21 @@ export function picker(root, onSelect) {
   };
 }
 
+/** Group of option buttons, one pressed at a time. */
+export function choice(root, index, onSelect) {
+  const btns = () => [...root.children];
+  const select = (i) => btns().forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.parentElement !== root) return;
+    const i = btns().indexOf(b);
+    select(i);
+    onSelect(i);
+  });
+  select(index);
+  return { select };
+}
+
 /** Range input: paints the filled track and mirrors the value into the row's .num. */
 export function slider(input, format = (v) => v) {
   const out = input.closest('.slider')?.querySelector('.num');

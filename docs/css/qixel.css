@@ -337,11 +337,70 @@ button { cursor: pointer; }
   opacity: 0;
   transition: max-width var(--t) var(--ease), opacity var(--t-fast), margin var(--t) var(--ease);
 }
-.seg__btn[aria-selected="true"] .seg__label { max-width: 80px; opacity: 1; margin-left: 9px; }
+.seg__btn[aria-selected="true"] .seg__label { max-width: 96px; opacity: 1; margin-left: 9px; }
 
 .seg--sm { padding: 4px; }
 .seg--sm .seg__thumb { top: 4px; bottom: 4px; }
 .seg--sm .seg__btn { height: 40px; min-width: 48px; padding: 0 12px; }
+.seg--fill { display: flex; }
+.seg--fill .seg__btn { flex: 1; }
+
+/* ---------- Option grid: one pressed tile per group ---------- */
+
+.opts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.opts--6 { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+
+.opt {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  color: var(--text-3);
+  background: rgb(255 255 255 / .04);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: color var(--t-fast), background var(--t-fast), box-shadow var(--t-fast), transform var(--t) var(--spring);
+}
+.opt svg { width: 62%; height: 62%; }
+.opts--6 .opt svg { width: 54%; height: 54%; }
+.opt:hover { color: var(--text-2); background: rgb(255 255 255 / .08); }
+.opt:active { transform: scale(.94); }
+.opt[aria-pressed="true"] {
+  color: var(--text-1);
+  background: rgb(255 255 255 / .13);
+  box-shadow: inset 0 0 0 1px var(--line-2), inset 0 1px 0 rgb(255 255 255 / .1), 0 0 18px -6px rgb(255 255 255 / .3);
+}
+
+/* ---------- Checkbox ---------- */
+
+.check {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-2);
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: color var(--t-fast);
+}
+.check:has(input:checked) { color: var(--text-1); }
+.check input { position: absolute; opacity: 0; pointer-events: none; }
+.check__box {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: rgb(255 255 255 / .05);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  transition: background var(--t-fast);
+}
+.check__box .icon { width: 18px; height: 18px; opacity: 0; transform: scale(.5); transition: opacity var(--t-fast), transform var(--t) var(--spring); }
+.check input:checked + .check__box { background: rgb(255 255 255 / .16); }
+.check input:checked + .check__box .icon { opacity: 1; transform: none; }
+.check input:focus-visible + .check__box { outline: 2px solid rgb(255 255 255 / .55); outline-offset: 3px; }
 
 /* ---------- Field ---------- */
 
@@ -629,6 +688,31 @@ button { cursor: pointer; }
   transition: opacity var(--t) var(--ease);
 }
 .tile[data-busy] .tile__busy { opacity: 1; pointer-events: auto; }
+
+/* ---------- Lightbox: the code at whole pixels per subpixel over a smoked blur ---------- */
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgb(3 7 10 / .55);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  backdrop-filter: blur(18px) saturate(120%);
+  cursor: zoom-out;
+  opacity: 0;
+  transition: opacity var(--t) var(--ease);
+}
+.lightbox[hidden] { display: none; }
+.lightbox[data-open] { opacity: 1; }
+.lightbox canvas {
+  position: absolute;
+  border-radius: 14px;
+  image-rendering: pixelated;
+  box-shadow: 0 40px 90px -30px rgb(0 0 0 / .9), 0 0 0 1px rgb(255 255 255 / .08);
+  transform: scale(.96);
+  transition: transform var(--t-slow) var(--spring);
+}
+.lightbox[data-open] canvas { transform: none; }
 
 /* ---------- Motion preferences ---------- */
 

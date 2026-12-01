@@ -15,7 +15,8 @@ adaptive error diffusion (GAED, Chung et al. 2011). Error correction is always l
     docs/        the site, served as-is by GitHub Pages
       index.html   app
       design.html  design system showcase (uses the live CSS and engine)
-      js/          main (state, pipeline, UI), engine, frame (image + mask), export, ui, log
+      js/          main (state, pipeline, UI), engine, frame (image + mask), design (frames, eyes, dots,
+                   canvas + SVG painters), export, ui, log
       css/         qixel.css (design system), app.css (layout)
     tools/       dev checks: render.mjs (engine in Node), decode.py (ZXing/OpenCV scan test)
     build.ps1    compiles the engine
@@ -51,6 +52,7 @@ The app keeps a log buffer from boot, invisible to users.
 - `?debug` in the URL, or `qixel.debug()` in the console: print log lines live (persists in localStorage).
 - `qixel.logs()`: everything logged so far (stage timings, chosen mask pattern, tone range, auto-mask kind, errors).
 - `qixel.state`: current app state. `qixel.flush()`: run the render pipeline now. `qixel.engine`, `qixel.mask`: live engine and mask objects.
+- `qixel.design({ frame: 'badge', dots: true, ring: 'leaf' })`: change the design and re-render; returns the layout.
 
 ## Verifying scans
 

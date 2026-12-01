@@ -34,7 +34,9 @@
 
 /* ---------- Stage ---------- */
 
-.tile__code { touch-action: auto; }
+/* placed on the code by JS; #out holds the whole design */
+.tile .tile__code { position: absolute; touch-action: auto; }
+body:is([data-step="0"], [data-step="3"], [data-step="4"], [data-step="5"]) .tile { cursor: zoom-in; }
 body[data-step="1"] .tile__code { cursor: grab; touch-action: none; }
 body[data-step="1"] .tile__code:active { cursor: grabbing; }
 body[data-step="2"] .tile__code { cursor: none; touch-action: none; }
@@ -56,6 +58,28 @@ body[data-step="2"] .tile__code { cursor: none; touch-action: none; }
   pointer-events: none;
 }
 body[data-step="1"] .tile__hints { opacity: 1; transform: none; }
+
+.tile__label {
+  position: absolute;
+  z-index: 1;
+  display: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: transparent;
+  caret-color: #f3f1ec;
+  font-family: var(--font);
+  font-weight: 600;
+  text-align: center;
+  outline: 0;
+  cursor: text;
+  transition: box-shadow var(--t-fast);
+}
+.tile__label::selection { color: transparent; background: rgb(243 241 236 / .3); }
+body[data-step="4"] .tile__label:not([hidden]) { display: block; }
+.tile__label:hover, .tile__label:focus { box-shadow: inset 0 0 0 1.5px rgb(243 241 236 / .5); }
 
 .tile[data-drop]::after {
   content: "";
@@ -87,6 +111,8 @@ body[data-step="1"] .tile__hints { opacity: 1; transform: none; }
   align-content: start;
 }
 .pane[hidden] { display: none; }
+.sub { display: grid; gap: 16px; }
+.sub[hidden] { display: none; }
 .pane > * { min-width: 0; }
 .pane .display { margin-bottom: 12px; }
 .pane[data-enter] > * { animation: pane-in var(--t-slow) var(--ease) both; }
@@ -168,6 +194,11 @@ body[data-step="1"] .tile__hints { opacity: 1; transform: none; }
     bottom: calc(14px + env(safe-area-inset-bottom));
     transform: translateX(-50%);
   }
+}
+
+/* six steps: icons only on phones, the pane heading names the step */
+@media (max-width: 520px) {
+  .tabs .seg__label { display: none; }
 }
 
 @media (max-width: 380px) {

@@ -85,4 +85,13 @@
   <symbol id="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
     <circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5"/><circle cx="12" cy="16.3" r=".6" fill="currentColor"/>
   </symbol>
+  <symbol id="shapes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+    <rect x="3.5" y="11.5" width="9" height="9" rx="2"/><circle cx="16" cy="8" r="4.5"/>
+  </symbol>
+  <symbol id="px-square" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M4 4h5v5H4zM9.5 9.5h5v5h-5zM15 4h5v5h-5zM4 15h5v5H4zM15 15h5v5h-5z"/>
+  </symbol>
+  <symbol id="px-dot" viewBox="0 0 24 24" fill="currentColor">
+    <circle cx="6.5" cy="6.5" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="17.5" cy="6.5" r="2.6"/><circle cx="6.5" cy="17.5" r="2.6"/><circle cx="17.5" cy="17.5" r="2.6"/>
+  </symbol>
 </svg>

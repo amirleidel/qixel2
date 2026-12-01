@@ -32,6 +32,8 @@
   .type-scale { display: grid; gap: 18px; }
   .type-scale > div { display: grid; grid-template-columns: 120px 1fr; align-items: baseline; gap: 16px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .designs { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+  .designs canvas { width: 100%; aspect-ratio: 1; border-radius: var(--r-md); background: #f3f1ec; cursor: zoom-in; }
   @media (max-width: 860px) {
     .ds-hero, .two { grid-template-columns: 1fr; }
     .ds-card { min-height: 440px; padding: 28px; }
@@ -58,7 +60,7 @@
     <article class="glass glass--lit ds-card" data-lit>
       <div class="row-top">
         <span class="meta">qixel /<br>halftone qr</span>
-        <span class="num">01 / 05</span>
+        <span class="num">01 / 06</span>
       </div>
       <h1 class="display">Halftone<br>QR codes.</h1>
       <p class="meta" style="font-size:15px;margin:14px 0 0">Your image, inside the code.</p>
@@ -143,6 +145,7 @@
         <button class="seg__btn" role="tab" aria-selected="false"><svg class="icon"><use href="img/icons.svg#image"/></svg><span class="seg__label">Image</span></button>
         <button class="seg__btn" role="tab" aria-selected="false"><svg class="icon"><use href="img/icons.svg#brush"/></svg><span class="seg__label">Mask</span></button>
         <button class="seg__btn" role="tab" aria-selected="false"><svg class="icon"><use href="img/icons.svg#duo"/></svg><span class="seg__label">Style</span></button>
+        <button class="seg__btn" role="tab" aria-selected="false"><svg class="icon"><use href="img/icons.svg#shapes"/></svg><span class="seg__label">Customize</span></button>
         <button class="seg__btn" role="tab" aria-selected="false"><svg class="icon"><use href="img/icons.svg#download"/></svg><span class="seg__label">Save</span></button>
       </nav>
       <div class="seg seg--sm" id="tool">
@@ -161,6 +164,28 @@
       </div>
     </div>
   </section>
+
+  <div class="two">
+    <section class="glass ds-section">
+      <header><h2 class="title">Options</h2><span class="meta">Customize · one pressed per group</span></header>
+      <div class="stack">
+        <div class="seg seg--sm seg--fill" id="dtab">
+          <span class="seg__thumb"></span>
+          <button class="seg__btn" aria-pressed="true">Frame</button>
+          <button class="seg__btn" aria-pressed="false">Pixels</button>
+          <button class="seg__btn" aria-pressed="false">Eyes</button>
+        </div>
+        <div class="opts" id="frames"></div>
+        <label class="check"><input type="checkbox" checked><span class="check__box"><svg class="icon"><use href="img/icons.svg#check"/></svg></span>Rounded</label>
+        <div class="opts opts--6" id="rings"></div>
+        <div class="opts opts--6" id="centers"></div>
+      </div>
+    </section>
+    <section class="glass ds-section">
+      <header><h2 class="title">Designs</h2><span class="meta">Live engine · click for the pixel-exact lightbox</span></header>
+      <div class="designs" id="designs"></div>
+    </section>
+  </div>
 
   <div class="two">
     <section class="glass ds-section">
@@ -199,6 +224,7 @@
   </div>
 </main>
 
+<div class="lightbox" id="lightbox" hidden><canvas></canvas></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <filter id="liquid" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency=".004 .007" numOctaves="2" seed="11" result="n"/>
@@ -211,7 +237,8 @@
 </svg>
 
 <script type="module">
-  import { segmented, slider, lit, picker } from './js/ui.js';
+  import { segmented, slider, lit, picker, choice } from './js/ui.js';
+  import { compose, drawCode, paint, FRAMES, EYES, frameIcon, eyeIcon } from './js/design.js';
   import { loadEngine } from './js/engine.js';
   import { loadSource, drawSource, placement, Mask } from './js/frame.js';
 
@@ -219,10 +246,16 @@
   segmented(document.getElementById('tabs'));
   segmented(document.getElementById('tool'));
   segmented(document.getElementById('format'));
-  picker(document.getElementById('size')).set(['2145×2145<small>px</small>', '975×975<small>px</small>', '585×585<small>px</small>']);
+  picker(document.getElementById('size')).set(['1917×2133<small>px</small>', '852×948<small>px</small>', '426×474<small>px</small>']);
+  segmented(document.getElementById('dtab'));
+  const $ = (id) => document.getElementById(id);
+  $('frames').innerHTML = FRAMES.map((f) => `<button class="opt" aria-label="${f}">${frameIcon(f, true)}</button>`).join('');
+  $('rings').innerHTML = EYES.map((k) => `<button class="opt" aria-label="${k}">${eyeIcon(k, 'ring')}</button>`).join('');
+  $('centers').innerHTML = EYES.map((k) => `<button class="opt" aria-label="${k}">${eyeIcon(k, 'center')}</button>`).join('');
+  for (const [id, i] of [['frames', 7], ['rings', 3], ['centers', 2]]) choice($(id), i, () => {});
   document.querySelectorAll('.slider input').forEach((i) => slider(i, (v) => (i.dataset.fmt || '') + (i.min < 0 && v > 0 ? '+' : '') + v + (i.dataset.unit || '')));
 
-  const icons = ['logo', 'link', 'image', 'brush', 'bucket', 'eraser', 'duo', 'download', 'plus', 'arrow', 'arrow-ne', 'check', 'undo', 'redo', 'trash', 'magic', 'grid', 'contrast', 'sun', 'zoom', 'center', 'chip', 'qr', 'type', 'move', 'asterisk', 'warn'];
+  const icons = ['logo', 'link', 'image', 'brush', 'bucket', 'eraser', 'duo', 'download', 'plus', 'arrow', 'arrow-ne', 'check', 'undo', 'redo', 'trash', 'magic', 'grid', 'contrast', 'sun', 'zoom', 'center', 'chip', 'qr', 'type', 'move', 'asterisk', 'warn', 'shapes', 'px-square', 'px-dot'];
   document.getElementById('icons').innerHTML = icons.map((n) => `<figure><svg class="icon"><use href="img/icons.svg#${n}"/></svg><figcaption>${n}</figcaption></figure>`).join('');
 
   const duos = [['#101418', '#f3f1ec'], ['#0b2230', '#d9f2ef'], ['#3a1430', '#f9dcea'], ['#1d1a5e', '#e6e8ff'], ['#4a1d06', '#ffe3c7'], ['#0e2b18', '#e2f5d6']];
@@ -254,6 +287,46 @@
   c.width = c.height = s;
   c.getContext('2d').putImageData(engine.colorize(n, 0xff181410, 0xffecf1f3), 0, 0);
   document.getElementById('demoTile').style.setProperty('--code', `${100 * n / (n + 8)}%`);
+
+  // design gallery: the app's renderer on the same code
+  const d = engine.colorize(n, 0xff000000, 0xffffffff).data, bits = new Uint8Array(s * s);
+  for (let i = 0; i < bits.length; i++) bits[i] = d[i * 4] === 0;
+  const free = engine.freeModules(n).slice(), colors = { ink: '#101418', paper: '#f3f1ec' };
+  const looks = [
+    { frame: 'badge', round: true, text: 'Scan me', dots: true, ring: 'leaf', center: 'circle' },
+    { frame: 'bottom', round: true, text: 'qixel.eu', dots: false, ring: 'rounded', center: 'rounded' },
+    { frame: 'hexagon', round: true, dots: true, ring: 'almond', center: 'almond' },
+    { frame: 'corners', round: false, dots: false, ring: 'drop', center: 'square' },
+  ];
+  const draw = (c, look, k) => {
+    const comp = compose(n, look), art = new Path2D();
+    drawCode(art, n, bits, free, look.dots);
+    c.width = comp.w * k;
+    c.height = comp.h * k;
+    paint(c.getContext('2d'), comp, art, k, 0, 0, colors);
+    return comp;
+  };
+  const box = $('lightbox'), boxCanvas = box.querySelector('canvas');
+  $('designs').innerHTML = looks.map(() => '<canvas></canvas>').join('');
+  [...$('designs').children].forEach((c, i) => {
+    draw(c, looks[i], 6);
+    c.style.objectFit = 'contain';
+    c.addEventListener('click', () => {
+      const comp = compose(n, looks[i]), dpr = devicePixelRatio || 1;
+      const p = Math.max(1, Math.floor(Math.min((innerWidth * dpr * 0.9) / comp.w, (innerHeight * dpr * 0.86) / comp.h) / 3));
+      draw(boxCanvas, looks[i], 3 * p);
+      Object.assign(boxCanvas.style, {
+        width: `${boxCanvas.width / dpr}px`, height: `${boxCanvas.height / dpr}px`,
+        left: `${Math.round((innerWidth * dpr - boxCanvas.width) / 2) / dpr}px`, top: `${Math.round((innerHeight * dpr - boxCanvas.height) / 2) / dpr}px`,
+      });
+      box.hidden = false;
+      void box.offsetWidth;
+      box.dataset.open = '';
+    });
+  });
+  const close = () => { delete box.dataset.open; setTimeout(() => { box.hidden = true; }, 320); };
+  box.addEventListener('click', close);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 </script>
 </body>
 </html>
