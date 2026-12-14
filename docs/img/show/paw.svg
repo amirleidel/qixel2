@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+  <!-- showcase: paw print, soft-lit pads on transparency; tones tuned for 1-bit -->
+  <defs>
+    <radialGradient id="pad" cx="36%" cy="30%" r="78%">
+      <stop offset="0" stop-color="#bdbdbd"/>
+      <stop offset=".35" stop-color="#5e5e5e"/>
+      <stop offset="1" stop-color="#121212"/>
+    </radialGradient>
+  </defs>
+  <g fill="url(#pad)">
+    <path d="M384 382c-96 0-196 104-196 196 0 64 52 92 108 80 40-8 60-20 88-20s48 12 88 20c56 12 108-16 108-80 0-92-100-196-196-196z"/>
+    <ellipse cx="196" cy="350" rx="64" ry="86" transform="rotate(-24 196 350)"/>
+    <ellipse cx="572" cy="350" rx="64" ry="86" transform="rotate(24 572 350)"/>
+    <ellipse cx="300" cy="200" rx="66" ry="92" transform="rotate(-8 300 200)"/>
+    <ellipse cx="468" cy="200" rx="66" ry="92" transform="rotate(8 468 200)"/>
+  </g>
+</svg>

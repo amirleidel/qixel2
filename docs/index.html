@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="css/app.css">
 <script type="module" src="js/main.js"></script>
 </head>
-<body data-step="0">
+<body data-step="0" data-page="home">
 <div class="scene" aria-hidden="true">
   <div class="scene__light scene__light--teal"></div>
   <div class="scene__arc"></div>
@@ -30,7 +30,42 @@
 </header>
 
 <main class="app">
-  <section class="card glass glass--lit" id="card">
+  <div class="deck">
+    <nav class="pages" role="tablist" aria-label="Pages" id="pages">
+      <button class="page-tab" role="tab" id="page-0" aria-controls="home" aria-selected="true"><svg class="page-tab__shape" viewBox="0 0 132 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 42 13 7Q15.6 0 23 0h86q7.4 0 10 7l13 35"/></svg><span>Home</span></button>
+      <button class="page-tab" role="tab" id="page-1" aria-controls="card" aria-selected="false" tabindex="-1"><svg class="page-tab__shape" viewBox="0 0 132 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 42 13 7Q15.6 0 23 0h86q7.4 0 10 7l13 35"/></svg><span>Editor</span></button>
+      <button class="page-tab" role="tab" id="page-2" aria-controls="more" aria-selected="false" tabindex="-1"><svg class="page-tab__shape" viewBox="0 0 132 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 42 13 7Q15.6 0 23 0h86q7.4 0 10 7l13 35"/></svg><span>More</span></button>
+    </nav>
+
+  <section class="card glass glass--lit" id="home" role="tabpanel" aria-labelledby="page-0">
+    <div class="stage">
+      <div class="tile tile--show" id="showTile" data-busy>
+        <div class="tile__busy"><span class="spinner"></span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel__head">
+        <span class="meta">qixel /<br>halftone qr</span>
+        <span class="num" id="slideCount">01 / 05</span>
+      </div>
+      <div class="panes">
+        <div class="pane">
+          <h1 class="display">Halftone<br>QR codes.</h1>
+          <p class="lede">Your image, inside the code.</p>
+          <div class="row slide">
+            <div class="slide__text"><span class="slide__title" id="slideTitle"></span><span class="meta" id="slideMeta"></span></div>
+            <button class="ibtn push flip" id="slidePrev" aria-label="Previous design"><svg class="icon"><use href="img/icons.svg#arrow"/></svg></button>
+            <button class="ibtn" id="slideNext" aria-label="Next design"><svg class="icon"><use href="img/icons.svg#arrow"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="panel__foot">
+        <button class="orb orb--morph orb--cta" id="create"><svg class="icon"><use href="img/icons.svg#arrow"/></svg><span class="orb__label">Create</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card glass glass--lit" id="card" role="tabpanel" aria-labelledby="page-1" hidden>
     <div class="stage">
       <div class="tile" id="tile" data-busy>
         <canvas id="out" class="smooth"></canvas>
@@ -61,7 +96,7 @@
 
       <div class="panes">
         <section class="pane" id="pane-0" role="tabpanel" aria-labelledby="tab-0">
-          <h1 class="display">Link.</h1>
+          <h2 class="display">Link.</h2>
           <div class="field-wrap">
             <label class="field" id="field">
               <svg class="icon"><use href="img/icons.svg#link"/></svg>
@@ -157,6 +192,38 @@
     </div>
   </section>
 
+  <section class="card glass glass--lit" id="more" role="tabpanel" aria-labelledby="page-2" hidden>
+    <div class="stage">
+      <div class="tile tile--show" id="aboutTile" data-busy>
+        <div class="tile__busy"><span class="spinner"></span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel__head">
+        <span class="meta">qixel /<br>about</span>
+      </div>
+      <div class="panes">
+        <div class="pane about">
+          <h2 class="display">More.</h2>
+          <p>qixel puts a picture inside a working QR code. The image is dithered into the code's fine pixels, while every module a scanner reads stays where it belongs.</p>
+          <p>It runs entirely in your browser. Nothing is uploaded.</p>
+          <dl class="credits">
+            <dt class="meta">Inspired by</dt>
+            <dd>Halftone QR Codes <span>Chu, Chang, Lee &amp; Mitra · SIGGRAPH Asia 2013</span></dd>
+            <dt class="meta">Dithering</dt>
+            <dd>Adaptive error diffusion <span>Chung et al. 2011</span></dd>
+            <dt class="meta">Encoder</dt>
+            <dd>QR Code generator <span>Project Nayuki · MIT</span></dd>
+          </dl>
+        </div>
+      </div>
+      <div class="panel__foot">
+        <a class="orb orb--morph orb--cta" href="https://ajgl.blog/" target="_blank" rel="noopener"><svg class="icon"><use href="img/icons.svg#arrow-ne"/></svg><span class="orb__label">ajgl.blog</span></a>
+      </div>
+    </div>
+  </section>
+  </div>
+
   <nav class="seg tabs" role="tablist" aria-label="Steps" id="tabs">
     <span class="seg__thumb"></span>
     <button class="seg__btn" role="tab" id="tab-0" aria-controls="pane-0" aria-selected="true"><svg class="icon"><use href="img/icons.svg#link"/></svg><span class="seg__label">Link</span></button>
@@ -173,7 +240,7 @@
   </footer>
 </main>
 
-<div class="lightbox" id="lightbox" hidden><canvas></canvas></div>
+<div class="lightbox" id="lightbox" hidden><canvas></canvas><button class="glyph glyph--btn lightbox__save" id="boxSave" aria-label="Download PNG"><svg class="icon"><use href="img/icons.svg#download"/></svg></button></div>
 <input type="file" id="file" accept="image/*" hidden>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <filter id="liquid" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">

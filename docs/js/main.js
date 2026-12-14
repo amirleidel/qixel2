@@ -1,14 +1,15 @@
 // qixel app: state, staged render pipeline, step UI, stage interactions.
 import { log, warn, timer } from './log.js';
 import { loadEngine } from './engine.js';
-import { loadSource, drawSource, placement, Mask } from './frame.js';
+import { loadSource, drawSource, placement, Mask, tone, invertRgba } from './frame.js';
 import { savePng, saveSvg, pngSizes } from './export.js';
 import { segmented, slider, lit, picker, choice } from './ui.js';
-import { compose, drawCode, paint, toSvg, SvgPen, FRAMES, FILLS, EYES, FONT, frameIcon, eyeIcon } from './design.js';
+import { load, save } from './store.js';
+import { LOOKS, ABOUT, renderLooks } from './showcase.js';
+import { compose, drawCode, paint, toSvg, SvgPen, FRAMES, FILLS, EYES, FONT, frameIcon, eyeIcon, palette } from './design.js';
 
 const $ = (id) => document.getElementById(id);
 const AUTO_RES = 10;  // default version floor: enough modules to carry an image
-const INK = '#101418', PAPER = '#f3f1ec';
 
 const state = {
   text: '',
@@ -20,19 +21,23 @@ const state = {
   bright: 0,
   invert: false,  // light code on dark; the image is fed inverted so it still reads positive
   design: { frame: 'none', round: false, fill: false, text: 'Scan me', dots: false, gaps: false, ring: 'square', center: 'square' },
+  page: 0,  // HOME, EDITOR or MORE
   step: 0,
+  dtab: 0,  // customize sub-tab
   tool: 0,  // BRUSH, BUCKET or ERASE
   svg: false,
   size: 0,  // index into pngSizes(), 0 = largest
   name: 'demo',  // uploaded file name without extension
+  file: null,  // uploaded file name as shown
   brush: 8,
   n: 0,
   ready: false,
+  booted: false,  // saves start once the saved state is back
 };
 
 const BRUSH = 0, BUCKET = 1, ERASE = 2;
 const place = () => placement(state.src, state.view);
-const colors = () => (state.invert ? { ink: PAPER, paper: INK } : { ink: INK, paper: PAPER });
+const colors = () => palette(state.invert);
 const version = () => Math.max(state.minVersion, state.pickedVersion ?? AUTO_RES);
 const packColor = (hex) => {
   const v = parseInt(hex.slice(1), 16);
@@ -54,7 +59,9 @@ let raf = 0;
 
 function invalidate(...stages) {
   stages.forEach((s) => dirty.add(s));
+  if (stages.includes('mask') || stages.includes('auto')) maskData = null;
   if (!raf) raf = requestAnimationFrame(flush);
+  remember();
 }
 
 function flush() {
@@ -78,14 +85,13 @@ function flush() {
     frame.width = frame.height = s;
     drawSource(frameG, s, state.src, state.view);
     const px = frameG.getImageData(0, 0, s, s).data;
-    if (state.invert) for (let i = 0; i < px.length; i += 4) { px[i] = 255 - px[i]; px[i + 1] = 255 - px[i + 1]; px[i + 2] = 255 - px[i + 2]; }
+    if (state.invert) invertRgba(px);
     engine.setFrame(px);
     dirty.add('prepare');
     dirty.add('mask');  // the mask is anchored to the image, so it moves with the view
   }
   if (dirty.has('prepare')) {
-    const bright = state.invert ? -state.bright : state.bright;  // brighter still looks brighter once inverted
-    engine.prepare(n, 2 ** (state.contrast / 100 * 1.3), 2 ** (-bright / 100 * 1.2));
+    engine.prepare(n, ...tone(state.contrast, state.bright, state.invert));
     dirty.add('render');
   }
   if (dirty.has('mask')) {
@@ -152,24 +158,28 @@ function show() {
     });
   }
   if (`${comp.w}x${comp.h}` !== shownSize) { shownSize = `${comp.w}x${comp.h}`; syncFormat(); }
-  if (box.dataset.open !== undefined) openBox();
+  if (box.dataset.open !== undefined && boxItem === current) openBox();
 }
 
 const box = $('lightbox'), boxCanvas = box.querySelector('canvas');
+const current = () => ({ comp, art, colors: colors(), name: fileName() });  // the editor's design
+let boxItem = current;  // what the lightbox shows: a function returning { comp, art, colors, name }
 
-function openBox() {
+function openBox(item = boxItem) {
+  boxItem = item;
+  const { comp, art, colors } = item();
   if (!comp) return;
   const dpr = devicePixelRatio || 1;
-  const fit = Math.min((innerWidth * dpr * 0.9) / comp.w, (innerHeight * dpr * 0.86) / comp.h) / 3;
+  const B = 44, GAP = 14;  // save button under the canvas's bottom right
+  const fit = Math.min((innerWidth * dpr * 0.9) / comp.w, Math.min(innerHeight * 0.86, innerHeight - B - GAP - 48) * dpr / comp.h) / 3;
   const p = Math.max(1, Math.floor(fit)), w = comp.w * 3 * p, h = comp.h * 3 * p;
   boxCanvas.width = w;
   boxCanvas.height = h;
-  paint(boxCanvas.getContext('2d'), comp, art, 3 * p, 0, 0, colors());
-  // whole device pixels for size and position
-  Object.assign(boxCanvas.style, {
-    width: `${w / dpr}px`, height: `${h / dpr}px`,
-    left: `${Math.round((innerWidth * dpr - w) / 2) / dpr}px`, top: `${Math.round((innerHeight * dpr - h) / 2) / dpr}px`,
-  });
+  paint(boxCanvas.getContext('2d'), comp, art, 3 * p, 0, 0, colors);
+  // whole device pixels for size and position; canvas and button are centred as one group
+  const left = Math.round((innerWidth * dpr - w) / 2) / dpr, top = Math.round((innerHeight * dpr - h - (B + GAP) * dpr) / 2) / dpr;
+  Object.assign(boxCanvas.style, { width: `${w / dpr}px`, height: `${h / dpr}px`, left: `${left}px`, top: `${top}px` });
+  Object.assign($('boxSave').style, { left: `${left + w / dpr - B}px`, top: `${top + h / dpr + GAP}px` });
   if (box.hidden) {
     box.hidden = false;
     void box.offsetWidth;
@@ -312,17 +322,28 @@ function syncRes() {
   resSync();
 }
 
-async function setSource(url, label) {
+/** keep: a saved { image, view, mask } to resume instead of starting fresh. */
+async function setSource(url, label, keep) {
   tile.dataset.busy = '';
   try {
     const t = timer('image', 'decode');
     state.src = await loadSource(url);
+    // kept as WebP (alpha survives) for the saved state; the demo reloads from its file.
+    // A new image is worked on from that saved copy, so a reload renders the same code.
+    srcData = keep ? keep.image : label === 'demo' ? null : state.src.toDataURL('image/webp', 0.9);
+    if (srcData && !keep) state.src = await loadSource(srcData);
     t({ label, w: state.src.width, h: state.src.height });
-    state.view = { x: 0.5, y: 0.5, zoom: 1 };
-    $('zoom').value = 0;
+    state.view = keep?.view ?? { x: 0.5, y: 0.5, zoom: 1 };
+    $('zoom').value = Math.round(Math.log2(state.view.zoom) * 100);
     zoomSync();
-    mask.auto = true;
     mask.setSource(state.src);
+    mask.auto = !keep?.mask;
+    if (keep?.mask) {
+      const img = new Image();
+      img.src = keep.mask;
+      await img.decode();
+      mask.g.drawImage(img, 0, 0, mask.canvas.width, mask.canvas.height);
+    }
     syncMaskButtons();
     invalidate('frame', 'auto');
     flush();
@@ -336,7 +357,7 @@ async function setSource(url, label) {
 
 function loadFile(file) {
   if (!file || !file.type.startsWith('image/')) return;
-  $('fileName').textContent = file.name || 'image';
+  $('fileName').textContent = state.file = file.name || 'image';
   state.name = (file.name || 'image').replace(/\.[^.]+$/, '') || 'image';
   $('pick').dataset.filled = '';
   const url = URL.createObjectURL(file);
@@ -460,13 +481,13 @@ const STEPS = 6;
 const EDIT = [1, 2];  // steps that use the pointer on the code
 const next = $('next');
 
-function setStep(i) {
+function setStep(i, quiet = false) {
   state.step = i;
   document.body.dataset.step = i;
   $('count').textContent = `0${i + 1} / 0${STEPS}`;
-  document.querySelectorAll('.pane').forEach((p, j) => {
+  document.querySelectorAll('#card .pane').forEach((p, j) => {
     p.hidden = j !== i;
-    if (j === i) { p.removeAttribute('data-enter'); void p.offsetWidth; p.dataset.enter = ''; }
+    if (j === i && !quiet) { p.removeAttribute('data-enter'); void p.offsetWidth; p.dataset.enter = ''; }
   });
   const last = i === STEPS - 1;
   next.classList.toggle('orb--cta', last);
@@ -475,10 +496,11 @@ function setStep(i) {
   if (i === 2) toolSeg.select(state.tool, false);
   log('ui', 'step', i);
   drawOverlay();
+  remember();
 }
 
 const tabs = segmented($('tabs'), setStep);
-const toolSeg = segmented($('tool'), (i) => { state.tool = i; drawOverlay(); });
+const toolSeg = segmented($('tool'), (i) => { state.tool = i; drawOverlay(); remember(); });
 
 next.addEventListener('click', () => {
   if (state.step < STEPS - 1) tabs.select(state.step + 1);
@@ -513,7 +535,7 @@ function wire() {
   zoomSync = slider($('zoom'), (v) => `${(2 ** (v / 100)).toFixed(1)}×`);
   // brush value is a diameter in % of the code, shown in screen pixels
   brushSync = slider($('brush'), (v) => `${Math.round((v / 100) * code.clientWidth)} px`);
-  $('brush').addEventListener('input', (e) => { state.brush = +e.target.value; showPreview(); });
+  $('brush').addEventListener('input', (e) => { state.brush = +e.target.value; showPreview(); remember(); });
 
   $('undo').addEventListener('click', () => history(-1));
   $('redo').addEventListener('click', () => history(1));
@@ -552,16 +574,18 @@ function wire() {
 
   new ResizeObserver(() => { drawOverlay(); brushSync(); }).observe(code);
   new ResizeObserver(() => invalidate('show')).observe(tile);
-  addEventListener('resize', () => invalidate('show'));
+  addEventListener('resize', () => { invalidate('show'); paintShows(); if (box.dataset.open !== undefined) openBox(); });
   document.fonts?.load(`600 16px ${FONT}`).then(() => invalidate('show'));
 
   tile.addEventListener('click', (e) => {
     if (EDIT.includes(state.step) || e.target === label || tile.matches('[data-busy], [data-invalid]')) return;
-    openBox();
+    openBox(current);
   });
   box.addEventListener('click', closeBox);
+  $('boxSave').addEventListener('click', (e) => { e.stopPropagation(); download({ size: 'medium', item: boxItem() }); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') closeBox(); });
-  lit($('card'));
+  ['home', 'card', 'more'].forEach((id) => lit($(id)));
+  wirePages();
 }
 
 // ---------- customize: frame, pixels, eyes ----------
@@ -569,7 +593,7 @@ function wire() {
 function wireDesign() {
   const d = state.design, set = (patch, stage = 'show') => { Object.assign(d, patch); invalidate(stage); };
   const subs = document.querySelectorAll('[data-sub]');
-  segmented($('dtab'), (i) => subs.forEach((el, j) => { el.hidden = i !== j; }));
+  segmented($('dtab'), (i) => { state.dtab = i; subs.forEach((el, j) => { el.hidden = i !== j; }); remember(); }).select(state.dtab);
 
   const frames = $('frames');
   const icons = () => FRAMES.forEach((f, i) => { frames.children[i].innerHTML = frameIcon(f, d.round); });
@@ -602,8 +626,8 @@ let zoomSync = () => {}, brushSync = () => {};
 
 // ---------- export ----------
 
-segmented($('format'), (i) => { state.svg = i === 1; syncFormat(); });
-const sizes = picker($('size'), (i) => { state.size = i; });
+const formatSeg = segmented($('format'), (i) => { state.svg = i === 1; syncFormat(); remember(); });
+const sizes = picker($('size'), (i) => { state.size = i; remember(); });
 
 function syncFormat() {
   $('size').toggleAttribute('data-off', state.svg);
@@ -612,32 +636,179 @@ function syncFormat() {
   sizes.set(list.map(({ w, h }) => `${w}×${h}<small>px</small>`), Math.min(state.size, list.length - 1));
 }
 
-async function download() {
-  if (!comp) return;
-  const t = timer('export', state.svg ? 'svg' : 'png');
-  if (state.svg) {
+/**
+ * Saves the editor's design, or item ({ comp, art, colors, name }) as PNG.
+ * size 'medium' saves the middle PNG size whatever the Save step says.
+ */
+async function download({ size, item } = {}) {
+  const it = item ?? current();
+  if (!it.comp) return;
+  const svg = state.svg && !item && !size, t = timer('export', svg ? 'svg' : 'png');
+  if (svg) {
     const p = new SvgPen();
     const { dots, gaps } = state.design;
     drawCode(p, state.n, bits, free, dots, gaps);
     return t({ bytes: saveSvg(toSvg(comp, p.d, colors(), !dots && !gaps), fileName()) });
   }
-  const { p } = pngSizes(comp)[sizes.index], c = pngCanvas(p);
-  t({ bytes: await savePng(c, fileName()), w: c.width, h: c.height });
+  const list = pngSizes(it.comp), { p } = list[size ? Math.min(1, list.length - 1) : sizes.index], c = pngCanvas(p, it);
+  t({ bytes: await savePng(c, it.name), w: c.width, h: c.height });
 }
 
-/** The design at p pixels per subpixel. */
-function pngCanvas(p) {
+/** A design at p pixels per subpixel. */
+function pngCanvas(p, { comp, art, colors } = current()) {
   const c = document.createElement('canvas');
   c.width = comp.w * 3 * p;
   c.height = comp.h * 3 * p;
-  paint(c.getContext('2d'), comp, art, 3 * p, 0, 0, colors());
+  paint(c.getContext('2d'), comp, art, 3 * p, 0, 0, colors);
   return c;
+}
+
+// ---------- pages: home carousel, editor, more ----------
+
+const HOME = 0, EDITOR = 1, MORE = 2;
+const PAGES = ['home', 'editor', 'more'], cards = [$('home'), $('card'), $('more')];
+const pageTabs = [...document.querySelectorAll('.page-tab')];
+
+function setPage(i, quiet = false) {
+  state.page = i;
+  document.body.dataset.page = PAGES[i];
+  pageTabs.forEach((t, j) => { t.setAttribute('aria-selected', String(i === j)); t.tabIndex = i === j ? 0 : -1; });
+  cards.forEach((c, j) => {
+    c.hidden = j !== i;
+    if (j === i && !quiet) { c.removeAttribute('data-enter'); void c.offsetWidth; c.dataset.enter = ''; }
+  });
+  if (i !== EDITOR) renderShows();
+  play();
+  log('ui', 'page', PAGES[i]);
+  remember();
+}
+
+function wirePages() {
+  pageTabs.forEach((t, i) => t.addEventListener('click', () => setPage(i)));
+  $('pages').addEventListener('keydown', (e) => {
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!d) return;
+    const i = (state.page + d + PAGES.length) % PAGES.length;
+    setPage(i);
+    pageTabs[i].focus();
+  });
+  $('create').addEventListener('click', () => setPage(EDITOR));
+  $('slidePrev').addEventListener('click', () => go(slide - 1));
+  $('slideNext').addEventListener('click', () => go(slide + 1));
+  const showTile = $('showTile');
+  // a horizontal swipe changes the slide; a tap opens it
+  let down = null, swiped = false;
+  showTile.addEventListener('pointerdown', (e) => { down = e.clientX; swiped = false; });
+  showTile.addEventListener('pointerup', (e) => {
+    const dx = down === null ? 0 : e.clientX - down;
+    down = null;
+    if (Math.abs(dx) > 40) { swiped = true; go(slide - Math.sign(dx)); }
+  });
+  showTile.addEventListener('click', () => {
+    if (swiped) swiped = false;
+    else if (slides) openBox(() => slides[slide]);
+  });
+  showTile.addEventListener('pointerenter', () => { hovering = true; });
+  showTile.addEventListener('pointerleave', () => { hovering = false; });
+  $('aboutTile').addEventListener('click', () => { if (about) openBox(() => about); });
+  new ResizeObserver(paintShows).observe(showTile);
+  new ResizeObserver(paintShows).observe($('aboutTile'));
+}
+
+let shows, slides = null, about = null, slide = 0, autoplay = 0, hovering = false;
+
+/** Renders the showcase designs once, then hands the engine back to the editor. */
+function renderShows() {
+  if (shows || !engine) return;
+  const t = timer('showcase', 'render');
+  shows = renderLooks(engine, [...LOOKS, ABOUT], measure).then((items) => {
+    t({ looks: items.length });
+    if (state.minVersion) engine.setText(state.text);
+    invalidate('frame');
+    const canvas = (tile) => tile.appendChild(Object.assign(document.createElement('canvas'), { className: 'smooth' }));
+    slides = items.slice(0, LOOKS.length).map((it) => ({ ...it, canvas: canvas($('showTile')) }));
+    about = { ...items[LOOKS.length], canvas: canvas($('aboutTile')) };
+    about.canvas.dataset.on = '';
+    $('aboutTile').style.setProperty('--paper', about.colors.paper);
+    paintShows();
+    go(slide);
+    delete $('showTile').dataset.busy;
+    delete $('aboutTile').dataset.busy;
+  }).catch((e) => warn('showcase', 'render failed', String(e)));
+}
+
+/** Paints each showcase item at device pixels for its tile, the paper filling the tile. */
+function paintShows() {
+  for (const it of [...(slides ?? []), ...(about ? [about] : [])]) {
+    const c = it.canvas, dpr = devicePixelRatio || 1, px = Math.round(c.parentElement.clientWidth * dpr);
+    if (!px) continue;
+    c.width = c.height = px;
+    const g = c.getContext('2d'), k = px / Math.max(it.comp.w, it.comp.h);
+    g.fillStyle = it.colors.paper;
+    g.fillRect(0, 0, px, px);
+    paint(g, it.comp, it.art, k, (px - it.comp.w * k) / 2, (px - it.comp.h * k) / 2, it.colors, false);
+  }
+}
+
+function go(i) {
+  if (!slides) return;
+  slide = (i + slides.length) % slides.length;
+  slides.forEach((s, j) => s.canvas.toggleAttribute('data-on', j === slide));
+  $('showTile').style.setProperty('--paper', slides[slide].colors.paper);
+  $('slideCount').textContent = `0${slide + 1} / 0${slides.length}`;
+  $('slideTitle').textContent = LOOKS[slide].title;
+  $('slideMeta').textContent = LOOKS[slide].meta;
+  play();
+}
+
+/** Advances the carousel every few seconds while it is in view and left alone. */
+function play() {
+  clearTimeout(autoplay);
+  if (state.page !== HOME || !slides) return;
+  autoplay = setTimeout(() => {
+    if (hovering || box.dataset.open !== undefined || document.hidden) play();
+    else go(slide + 1);
+  }, 5200);
+}
+
+// ---------- saved state ----------
+
+let srcData = null, maskData = null;  // encoded image and painted mask, cached between saves
+
+function snapshot() {
+  if (!mask.auto) maskData ??= mask.canvas.toDataURL();
+  const { page, step, dtab, tool, brush, svg, size, text, pickedVersion, view, contrast, bright, invert, design, name, file } = state;
+  return {
+    page, step, dtab, tool, brush, svg, size, text, pickedVersion, view, contrast, bright, invert, design, name, file,
+    image: srcData, mask: mask.auto ? null : maskData,
+  };
+}
+
+function remember() {
+  if (state.booted) save(snapshot);
+}
+
+/** Puts saved settings into state and the controls, before they are wired. */
+function restore(s) {
+  for (const k of ['page', 'step', 'dtab', 'tool', 'brush', 'svg', 'size', 'pickedVersion', 'view', 'contrast', 'bright', 'invert', 'name', 'file']) {
+    if (s[k] !== undefined) state[k] = s[k];
+  }
+  Object.assign(state.design, s.design);
+  if (!s.image) { state.file = null; state.name = 'demo'; }  // the image did not fit the storage
+  if (typeof s.text === 'string') $('text').value = s.text;
+  $('contrast').value = state.contrast;
+  $('bright').value = state.bright;
+  $('invert').checked = state.invert;
+  $('brush').value = state.brush;
+  if (state.file) { $('fileName').textContent = state.file; $('pick').dataset.filled = ''; }
+  formatSeg.select(+state.svg, false);
+  log('store', 'restored', { page: s.page, step: s.step, image: !!s.image, mask: !!s.mask });
 }
 
 // ---------- boot ----------
 
 // debug hooks next to qixel.logs(): inspect state, force a pipeline pass
-Object.assign(window.qixel, { state, flush: () => { flush(); return state.n; }, design: (patch) => { Object.assign(state.design, patch); invalidate('art'); flush(); return comp; }, png: (p = 2) => (flush(), pngCanvas(p)) });
+Object.assign(window.qixel, { state, flush: () => { flush(); return state.n; }, design: (patch) => { Object.assign(state.design, patch); invalidate('art'); flush(); return comp; }, png: (p = 2, show) => (flush(), pngCanvas(p, show == null ? current() : [...slides, about][show])) });
 Object.defineProperties(window.qixel, { engine: { get: () => engine }, mask: { get: () => mask } });
 
 function bootStep(k, s) {
@@ -649,7 +820,12 @@ function bootStep(k, s) {
 
 async function boot() {
   const t = timer('boot', 'ready');
+  const saved = load();
+  if (saved) restore(saved);
   wire();
+  setPage(state.page, true);
+  tabs.select(state.step, false);
+  setStep(state.step, true);
   bootStep('engine', 'active');
   try {
     engine = await loadEngine('qixel.wasm');
@@ -662,8 +838,11 @@ async function boot() {
   bootStep('image', 'active');
   mask = new Mask(engine.maskRes);
   state.ready = true;
+  if (state.page !== EDITOR) renderShows();
   setText($('text').value);
-  await setSource('img/demo.svg', 'demo');
+  const keep = saved && { image: saved.image, view: saved.view, mask: saved.mask };
+  await setSource(saved?.image ?? 'img/demo.svg', saved?.image ? 'saved' : 'demo', keep);
+  state.booted = true;
   bootStep('image', 'done');
   bootStep('code', 'done');
   $('boot').innerHTML = '<span class="spinner"></span>';  // later loads only need a spinner

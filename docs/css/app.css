@@ -1,4 +1,4 @@
-/* App layout: card with stage + step panel, tabs below. Mobile stacks and pins the tabs. */
+/* App layout: page tabs on a card (stage + panel), step tabs below. Mobile stacks and pins the step tabs. */
 
 /* scrolls with the page, so it never floats over the card */
 .top {
@@ -25,11 +25,41 @@
 }
 
 .card {
-  --stage: min(540px, calc(100svh - 256px), calc(100vw - 500px));
+  --stage: min(540px, calc(100svh - 298px), calc(100vw - 500px));
   display: grid;
   grid-template-columns: var(--stage) 360px;
   padding: 18px;
 }
+.card[hidden] { display: none; }
+.card[data-enter] { animation: card-in var(--t-slow) var(--ease) both; }
+@keyframes card-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- Pages ---------- */
+
+.deck { display: grid; }
+body:not([data-page="editor"]) .tabs { display: none; }
+
+/* ---------- Home: hero and showcase carousel ---------- */
+
+.lede { margin: -14px 0 0; font-size: 18px; color: var(--text-2); }
+.slide { margin-top: 18px; }
+.slide__text { display: grid; gap: 4px; min-width: 0; }
+.slide__title { font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
+.flip .icon { transform: scaleX(-1); }
+
+.tile--show { cursor: zoom-in; overflow: hidden; touch-action: pan-y; transition: background var(--t-slow) var(--ease); }
+.tile--show canvas { opacity: 0; transform: scale(.97); transition: opacity var(--t-slow) var(--ease), transform var(--t-slow) var(--ease); }
+.tile--show canvas[data-on] { opacity: 1; transform: none; }
+
+/* ---------- More ---------- */
+
+.about { gap: 16px; }
+.about p { margin: 0; color: var(--text-2); }
+.credits { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; margin: 8px 0 0; }
+.credits dt { padding-top: 2px; }
+.credits dd { margin: 0; }
+.credits dd span { display: block; font-size: 13px; color: var(--text-3); }
+a.orb { text-decoration: none; }
 
 .stage { width: var(--stage); }
 
@@ -175,11 +205,15 @@ body[data-step="4"] .tile__label:not([hidden]) { display: block; }
     grid-template-columns: minmax(0, 540px);
     place-content: start center;
     gap: 0;
-    padding: 72px 14px calc(108px + env(safe-area-inset-bottom));
+    padding: 80px 14px calc(108px + env(safe-area-inset-bottom));
   }
 
+  .deck { width: 100%; }
+  .pages { padding-left: 20px; }
+  .page-tab { --w: 104px; height: 38px; margin-right: -12px; font-size: 13px; }
+
   .card {
-    --stage: min(100%, 520px, max(calc(100svh - 308px), 220px));
+    --stage: min(100%, 520px, max(calc(100svh - 346px), 220px));
     width: 100%;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;

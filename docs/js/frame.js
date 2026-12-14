@@ -34,6 +34,17 @@ export function drawSource(g, size, src, view) {
   g.drawImage(src, p.x * size, p.y * size, p.w * size, p.h * size);
 }
 
+/** Engine prepare() arguments for UI contrast and brightness (-100..100). */
+export function tone(contrast, bright, invert) {
+  const b = invert ? -bright : bright;  // brighter still looks brighter once inverted
+  return [2 ** ((contrast / 100) * 1.3), 2 ** ((-b / 100) * 1.2)];
+}
+
+/** Inverts RGB in place; inverted designs feed the engine a negative so the image reads positive. */
+export function invertRgba(px) {
+  for (let i = 0; i < px.length; i += 4) { px[i] = 255 - px[i]; px[i + 1] = 255 - px[i + 1]; px[i + 2] = 255 - px[i + 2]; }
+}
+
 const MASK_MAX = 768;  // long side of the image-space mask
 
 /**

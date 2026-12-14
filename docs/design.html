@@ -14,6 +14,7 @@
   .ds { max-width: 1120px; margin: 0 auto; padding: 32px 24px 120px; }
   .ds-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 56px; }
   .ds-hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; margin-bottom: 72px; }
+  .ds-deck { display: grid; }
   .ds-card { padding: 36px; min-height: 520px; display: flex; flex-direction: column; }
   .ds-card .row-top { display: flex; justify-content: space-between; }
   .ds-card .display { margin-top: auto; }
@@ -55,8 +56,10 @@
     <span class="meta">Design system · v1 · <a href="./" style="color:inherit">app</a></span>
   </div>
 
-  <!-- Hero: the core composition, a frosted card over the scene -->
+  <!-- Hero: the core composition, page tabs on a frosted card over the scene -->
   <section class="ds-hero">
+    <div class="ds-deck">
+    <nav class="pages" id="dsPages"><button class="page-tab" aria-selected="true"><svg class="page-tab__shape" viewBox="0 0 132 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 42 13 7Q15.6 0 23 0h86q7.4 0 10 7l13 35"/></svg><span>Home</span></button><button class="page-tab" aria-selected="false"><svg class="page-tab__shape" viewBox="0 0 132 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 42 13 7Q15.6 0 23 0h86q7.4 0 10 7l13 35"/></svg><span>Editor</span></button><button class="page-tab" aria-selected="false"><svg class="page-tab__shape" viewBox="0 0 132 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 42 13 7Q15.6 0 23 0h86q7.4 0 10 7l13 35"/></svg><span>More</span></button></nav>
     <article class="glass glass--lit ds-card" data-lit>
       <div class="row-top">
         <span class="meta">qixel /<br>halftone qr</span>
@@ -69,6 +72,7 @@
         <svg class="icon icon--lg" style="color:var(--text-1)"><use href="img/icons.svg#asterisk"/></svg>
       </div>
     </article>
+    </div>
     <div class="tile" id="demoTile"><div class="tile__code"><canvas id="demo"></canvas></div></div>
   </section>
 
@@ -131,7 +135,8 @@
           <span class="glyph"><svg class="icon"><use href="img/icons.svg#move"/></svg></span>
           <span class="glyph"><svg class="icon"><use href="img/icons.svg#zoom"/></svg></span>
         </span>
-        <span class="meta">glyph: gesture hints on the code</span>
+        <button class="glyph glyph--btn" aria-label="Download PNG"><svg class="icon"><use href="img/icons.svg#download"/></svg></button>
+        <span class="meta">glyph: gesture hints on the code; as a button, lightbox save</span>
       </div>
     </section>
   </div>
@@ -228,7 +233,7 @@
   </div>
 </main>
 
-<div class="lightbox" id="lightbox" hidden><canvas></canvas></div>
+<div class="lightbox" id="lightbox" hidden><canvas></canvas><button class="glyph glyph--btn lightbox__save" id="boxSave" aria-label="Download PNG"><svg class="icon"><use href="img/icons.svg#download"/></svg></button></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <filter id="liquid" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency=".004 .007" numOctaves="2" seed="11" result="n"/>
@@ -292,6 +297,10 @@
   c.getContext('2d').putImageData(engine.colorize(n, 0xff181410, 0xffecf1f3), 0, 0);
   document.getElementById('demoTile').style.setProperty('--code', `${100 * n / (n + 8)}%`);
 
+  // page tabs: one selected
+  const pageTabs = [...document.querySelectorAll('#dsPages .page-tab')];
+  pageTabs.forEach((t) => t.addEventListener('click', () => pageTabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)))));
+
   // design gallery: the app's renderer on the same code
   const d = engine.colorize(n, 0xff000000, 0xffffffff).data, bits = new Uint8Array(s * s);
   for (let i = 0; i < bits.length; i++) bits[i] = d[i * 4] === 0;
@@ -324,6 +333,10 @@
         width: `${boxCanvas.width / dpr}px`, height: `${boxCanvas.height / dpr}px`,
         left: `${Math.round((innerWidth * dpr - boxCanvas.width) / 2) / dpr}px`, top: `${Math.round((innerHeight * dpr - boxCanvas.height) / 2) / dpr}px`,
       });
+      // save button under the bottom right (the app saves a medium PNG)
+      const cw = boxCanvas.width / dpr, ch = boxCanvas.height / dpr;
+      boxCanvas.style.top = `${(innerHeight - ch - 58) / 2}px`;
+      Object.assign($('boxSave').style, { left: `${(innerWidth - cw) / 2 + cw - 44}px`, top: `${(innerHeight - ch - 58) / 2 + ch + 14}px` });
       box.hidden = false;
       void box.offsetWidth;
       box.dataset.open = '';
@@ -331,6 +344,7 @@
   });
   const close = () => { delete box.dataset.open; setTimeout(() => { box.hidden = true; }, 320); };
   box.addEventListener('click', close);
+  $('boxSave').addEventListener('click', (e) => e.stopPropagation());
   addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 </script>
 </body>

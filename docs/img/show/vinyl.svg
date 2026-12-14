@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+  <!-- showcase: vinyl record with grooves, sheen and label, on transparency; tones tuned for 1-bit -->
+  <defs>
+    <radialGradient id="disc" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#2a2a2a"/>
+      <stop offset="1" stop-color="#0e0e0e"/>
+    </radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset=".18" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset=".34" stop-color="#ffffff" stop-opacity=".55"/>
+      <stop offset=".44" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset=".58" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset=".7" stop-color="#ffffff" stop-opacity=".35"/>
+      <stop offset=".82" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="label" cx="40%" cy="36%" r="70%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".6" stop-color="#cfcfcf"/>
+      <stop offset="1" stop-color="#8a8a8a"/>
+    </radialGradient>
+    <mask id="hole"><rect width="768" height="768" fill="#fff"/><circle cx="384" cy="384" r="16" fill="#000"/></mask>
+  </defs>
+  <g mask="url(#hole)">
+    <circle cx="384" cy="384" r="368" fill="url(#disc)"/>
+    <g fill="none" stroke="#4a4a4a" stroke-width="3">
+      <circle cx="384" cy="384" r="340"/><circle cx="384" cy="384" r="314"/><circle cx="384" cy="384" r="290"/>
+      <circle cx="384" cy="384" r="262"/><circle cx="384" cy="384" r="236"/><circle cx="384" cy="384" r="208"/>
+      <circle cx="384" cy="384" r="184"/><circle cx="384" cy="384" r="160"/>
+    </g>
+    <circle cx="384" cy="384" r="368" fill="url(#sheen)"/>
+    <circle cx="384" cy="384" r="124" fill="url(#label)"/>
+    <circle cx="384" cy="384" r="98" fill="none" stroke="#6a6a6a" stroke-width="6"/>
+    <path d="M318 360h132M330 404h108" stroke="#4a4a4a" stroke-width="14" stroke-linecap="round"/>
+  </g>
+</svg>

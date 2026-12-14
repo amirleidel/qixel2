@@ -8,6 +8,9 @@ export const EYES = ['square', 'rounded', 'circle', 'leaf', 'drop', 'almond'];
 const QZ = 4;   // quiet zone without a frame
 const GAP = 2;  // paper between code and frame
 export const FILLS = ['circle', 'hexagon', 'badge'];  // frames that can hold decorative modules
+const INK = '#101418', PAPER = '#f3f1ec';
+/** Ink and paper colours; invert swaps them. */
+export const palette = (invert) => (invert ? { ink: PAPER, paper: INK } : { ink: INK, paper: PAPER });
 
 // module sizes in subpixels (a module is 3): touching by default, gapped on request
 const SIZE = {

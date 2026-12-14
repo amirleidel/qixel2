@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+  <!-- showcase: mountains under a low sun, clipped to a disc; tones tuned for 1-bit -->
+  <defs>
+    <clipPath id="disc"><circle cx="384" cy="384" r="372"/></clipPath>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a2a2a"/>
+      <stop offset=".55" stop-color="#8e8e8e"/>
+      <stop offset="1" stop-color="#d6d6d6"/>
+    </linearGradient>
+    <radialGradient id="sun">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".45" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9a9a9a"/>
+      <stop offset="1" stop-color="#5c5c5c"/>
+    </linearGradient>
+    <linearGradient id="near" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4a4a4a"/>
+      <stop offset="1" stop-color="#0c0c0c"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#disc)">
+    <rect width="768" height="768" fill="url(#sky)"/>
+    <circle cx="498" cy="372" r="150" fill="url(#sun)"/>
+    <path d="M0 520l150-150 90 70 130-170 150 170 90-60 158 140v248H0z" fill="url(#far)"/>
+    <path d="M0 768V560l220-260 150 170 70-60 328 300v58z" fill="url(#near)"/>
+    <path d="M220 300l-62 74 34-8 28 26 26-30 34 10z" fill="#f4f4f4"/>
+    <path d="M370 270l-40 46 24-6 16 18 20-22 22 6z" fill="#e4e4e4"/>
+    <path d="M0 768v-90c160-40 300-30 420 10s250 40 348 10v70z" fill="#060606"/>
+  </g>
+</svg>
