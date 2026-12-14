@@ -509,32 +509,33 @@ button { cursor: pointer; }
 }
 .glyph--btn:active { transform: scale(.94); }
 
-/* ---------- Page tabs: rounded trapezoids standing on a card's top edge ---------- */
+/* ---------- Page tabs: rounded trapezoids across a card's top edge (outlines drawn by ui.js) ---------- */
 
-.pages { display: flex; padding-left: 30px; position: relative; z-index: 1; }
+.pages { --h: clamp(52px, 5.4vw, 78px); display: flex; position: relative; z-index: 1; }
 .page-tab {
-  --w: 128px;
   position: relative;
-  width: var(--w);
-  height: 42px;
-  margin-right: -14px;  /* slanted sides overlap */
+  flex: 1;
+  min-width: 0;
+  height: var(--h);
+  margin-right: calc(var(--h) * -.26);  /* slanted sides overlap */
   display: grid;
   place-items: center;
-  padding: 3px 0 0;
+  padding: 4px 0 0;
   border: 0;
   background: none;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: calc(var(--h) * .33);
   font-weight: 500;
-  letter-spacing: -.01em;
+  letter-spacing: -.03em;
   transition: color var(--t-fast);
 }
+.page-tab:last-child { margin-right: 0; }
 .page-tab:focus-visible { outline: 0; }
 .page-tab__shape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .page-tab__shape path {
   fill: rgb(17 30 38 / .88);
   stroke: rgb(255 255 255 / .11);
-  vector-effect: non-scaling-stroke;
+  stroke-width: 1px;
   transition: fill var(--t-fast), stroke var(--t-fast);
 }
 .page-tab span { position: relative; }
@@ -543,6 +544,11 @@ button { cursor: pointer; }
 .page-tab[aria-selected="true"] { z-index: 1; color: var(--text-1); }
 .page-tab[aria-selected="true"] path { fill: rgb(36 53 63 / .94); stroke: rgb(255 255 255 / .28); }
 .page-tab:focus-visible path { stroke: rgb(255 255 255 / .6); }
+/* the accent tab: the editor, where the work happens */
+.page-tab--accent { color: #bfeae6; }
+.page-tab--accent path { fill: rgb(24 62 66 / .9); stroke: rgb(70 186 181 / .34); }
+.page-tab--accent:hover path { fill: rgb(30 76 80 / .92); }
+.page-tab--accent[aria-selected="true"] path { fill: rgb(40 100 102 / .95); stroke: rgb(110 220 214 / .6); }
 
 /* ---------- Slider ---------- */
 
@@ -784,4 +790,43 @@ button { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}
+
+/* ---------- reel: designs drifting through 3D on the glass, no tile behind them ---------- */
+.reel {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  --fade: linear-gradient(90deg, transparent, #000 9%, #000 calc(var(--edge, 50%) - 30px), transparent calc(var(--edge, 50%) + 70px));
+  -webkit-mask: var(--fade);
+  mask: var(--fade);
+  touch-action: pan-y;
+  user-select: none;
+}
+.reel__item {
+  --x: 0;
+  position: absolute;
+  left: var(--cx);
+  top: var(--cy);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 34px 60px -26px rgb(0 0 0 / .9), 0 12px 24px -14px rgb(0 0 0 / .6);
+  -webkit-box-reflect: below 14px linear-gradient(transparent 66%, rgb(0 0 0 / .18));
+  cursor: zoom-in;
+  will-change: transform, opacity;
+}
+.reel__item canvas { display: block; width: 100%; height: 100%; }
+/* a soft light band sweeps across each design as it passes the front */
+.reel__item::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / .5) 50%, transparent 62%) no-repeat;
+  background-size: 260% 100%;
+  background-position: calc(50% - var(--x) * 90%) 0;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
 }

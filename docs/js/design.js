@@ -121,11 +121,13 @@ export function compose(n, o, measure = (s) => s.length * 0.55) {
   const T = Math.max(1.2, n * 0.026), M = Math.max(2, n * 0.04);  // frame line, outer paper
   const R = o.round ? 2 + T : 0;
   let box, label = null, inside = null;
-  const band = Math.max(5, Math.round(side * 0.16));
   const TEXT = 0.84;  // label size as a share of its band; long text shrinks to fit
-  const text = (x, y, w, h) => {
-    const s = o.text ?? '', room = w - h * 0.6, tw = measure(s);
-    label = { x, y, w, h, size: tw ? Math.min(h * TEXT, room / tw) : h * TEXT, text: s };
+  const tw = measure(o.text ?? ''), base = Math.max(5, Math.round(side * 0.16));
+  // a band w wide grows past the base while its text would still fit across, up to a cap;
+  // pad is the end room in band heights
+  const fit = (w, min = base, pad = 0.6) => (tw ? Math.min(Math.max(min, side * 0.27), Math.max(min, w / (tw * TEXT + pad))) : min);
+  const text = (x, y, w, h, pad = 0.6) => {
+    label = { x, y, w, h, size: tw ? Math.min(h * TEXT, (w - h * pad) / tw) : h * TEXT, text: o.text ?? '' };
   };
 
   switch (o.frame) {
@@ -150,8 +152,8 @@ export function compose(n, o, measure = (s) => s.length * 0.55) {
       parts.push({ rule: 'evenodd', draw(p) { rrect(p, a - T, a - T, side + 2 * T, side + 2 * T, R); rrect(p, a, a, side, side, Math.max(0, R - T)); } });
       box = [a - T - M, a - T - M, b + T + M, b + T + M];
       if (o.frame === 'bubble') {
-        const h = band * 0.8, top = b + T + 1.8, tip = 1.3;
-        const w = Math.min(side + 2 * T, Math.max(side * 0.45, measure(o.text ?? '') * h * TEXT + h * 1.2));
+        // as wide as the frame above it
+        const w = side + 2 * T, h = fit(w, base * 0.8, 1), top = b + T + 1.8, tip = 1.3;
         parts.push({
           rule: 'nonzero',
           draw(p) {
@@ -159,7 +161,7 @@ export function compose(n, o, measure = (s) => s.length * 0.55) {
             p.moveTo(c - tip, top + 0.2); p.lineTo(c, top - tip); p.lineTo(c + tip, top + 0.2); p.closePath();
           },
         });
-        text(c - w / 2, top, w, h);
+        text(c - w / 2, top, w, h, 1);
         box[3] = top + h + M;
       }
       break;
@@ -184,7 +186,7 @@ export function compose(n, o, measure = (s) => s.length * 0.55) {
     }
     case 'bottom':
     case 'top': {
-      const t = T * 1.2, down = o.frame === 'bottom', y0 = down ? a - t : a - band;
+      const t = T * 1.2, down = o.frame === 'bottom', band = fit(side), y0 = down ? a - t : a - band;
       parts.push({
         rule: 'evenodd',
         draw(p) {
@@ -198,7 +200,7 @@ export function compose(n, o, measure = (s) => s.length * 0.55) {
       break;
     }
     case 'badge': {
-      const r = (n * Math.SQRT2) / 2 + 1.2, pad = 2 + T, w = 2 * (r + pad), y0 = c - r - pad;
+      const r = (n * Math.SQRT2) / 2 + 1.2, pad = 2 + T, w = 2 * (r + pad), y0 = c - r - pad, band = fit(w);
       parts.push({ rule: 'evenodd', draw(p) { rrect(p, c - w / 2, y0, w, w + band - pad, o.round ? 4 : 0); dot(p, c, c, r); } });
       inside = (x, y) => Math.hypot(x - c, y - c) <= r - 1;
       text(c - w / 2, c + r, w, band);
@@ -299,12 +301,13 @@ export const FONT = 'Geist, ui-sans-serif, system-ui, sans-serif';
 
 /**
  * Paints comp onto g with k device px per module and the canvas origin at (ox, oy).
- * code: Path2D from drawCode. bg: fill the paper first.
+ * code: Path2D from drawCode. bg: fill the paper first. paper null: transparent paper,
+ * so label text is cut out of its band.
  */
 export function paint(g, comp, code, k, ox, oy, { ink, paper }, bg = true) {
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
-  if (bg) { g.fillStyle = paper; g.fillRect(ox, oy, comp.w * k, comp.h * k); }
+  if (bg && paper) { g.fillStyle = paper; g.fillRect(ox, oy, comp.w * k, comp.h * k); }
   g.setTransform(k, 0, 0, k, ox + comp.x * k, oy + comp.y * k);
   g.fillStyle = g.strokeStyle = ink;
   for (const part of comp.parts) {
@@ -322,7 +325,8 @@ export function paint(g, comp, code, k, ox, oy, { ink, paper }, bg = true) {
   const l = comp.label;
   if (l?.text) {
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.fillStyle = paper;
+    if (paper) g.fillStyle = paper;
+    else g.globalCompositeOperation = 'destination-out';
     g.font = `600 ${l.size * k}px ${FONT}`;
     g.textAlign = 'center';
     g.fillText(l.text, ox + (comp.x + l.x + l.w / 2) * k, oy + (comp.y + l.y + l.h / 2 + l.size * 0.35) * k);

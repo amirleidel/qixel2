@@ -3,9 +3,10 @@ import { log, warn, timer } from './log.js';
 import { loadEngine } from './engine.js';
 import { loadSource, drawSource, placement, Mask, tone, invertRgba } from './frame.js';
 import { savePng, saveSvg, pngSizes } from './export.js';
-import { segmented, slider, lit, picker, choice } from './ui.js';
+import { segmented, slider, lit, picker, choice, trapezoids } from './ui.js';
 import { load, save } from './store.js';
 import { LOOKS, ABOUT, renderLooks } from './showcase.js';
+import { reel } from './reel.js';
 import { compose, drawCode, paint, toSvg, SvgPen, FRAMES, FILLS, EYES, FONT, frameIcon, eyeIcon, palette } from './design.js';
 
 const $ = (id) => document.getElementById(id);
@@ -26,6 +27,7 @@ const state = {
   dtab: 0,  // customize sub-tab
   tool: 0,  // BRUSH, BUCKET or ERASE
   svg: false,
+  alpha: false,  // PNG with transparent paper
   size: 0,  // index into pngSizes(), 0 = largest
   name: 'demo',  // uploaded file name without extension
   file: null,  // uploaded file name as shown
@@ -34,6 +36,7 @@ const state = {
   ready: false,
   booted: false,  // saves start once the saved state is back
 };
+const DESIGN0 = { ...state.design };
 
 const BRUSH = 0, BUCKET = 1, ERASE = 2;
 const place = () => placement(state.src, state.view);
@@ -184,6 +187,7 @@ function openBox(item = boxItem) {
     box.hidden = false;
     void box.offsetWidth;
     box.dataset.open = '';
+    play();
     log('ui', 'preview', { p, w, h });
   }
 }
@@ -191,6 +195,7 @@ function openBox(item = boxItem) {
 function closeBox() {
   if (box.dataset.open === undefined) return;
   delete box.dataset.open;
+  play();
   setTimeout(() => { if (box.dataset.open === undefined) box.hidden = true; }, 320);
 }
 
@@ -330,7 +335,8 @@ async function setSource(url, label, keep) {
     state.src = await loadSource(url);
     // kept as WebP (alpha survives) for the saved state; the demo reloads from its file.
     // A new image is worked on from that saved copy, so a reload renders the same code.
-    srcData = keep ? keep.image : label === 'demo' ? null : state.src.toDataURL('image/webp', 0.9);
+    // an example keeps its file path
+    srcData = keep ? keep.image : label === 'demo' ? null : label === 'example' ? url : state.src.toDataURL('image/webp', 0.9);
     if (srcData && !keep) state.src = await loadSource(srcData);
     t({ label, w: state.src.width, h: state.src.height });
     state.view = keep?.view ?? { x: 0.5, y: 0.5, zoom: 1 };
@@ -582,7 +588,7 @@ function wire() {
     openBox(current);
   });
   box.addEventListener('click', closeBox);
-  $('boxSave').addEventListener('click', (e) => { e.stopPropagation(); download({ size: 'medium', item: boxItem() }); });
+  $('boxSave').addEventListener('click', (e) => { e.stopPropagation(); download({ size: 'medium', item: boxItem === current ? undefined : boxItem() }); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') closeBox(); });
   ['home', 'card', 'more'].forEach((id) => lit($(id)));
   wirePages();
@@ -595,7 +601,7 @@ function wireDesign() {
   const subs = document.querySelectorAll('[data-sub]');
   segmented($('dtab'), (i) => { state.dtab = i; subs.forEach((el, j) => { el.hidden = i !== j; }); remember(); }).select(state.dtab);
 
-  const frames = $('frames');
+  const frames = $('frames'), pick = {};
   const icons = () => FRAMES.forEach((f, i) => { frames.children[i].innerHTML = frameIcon(f, d.round); });
   frames.innerHTML = FRAMES.map((f) => `<button class="opt" aria-label="${f}"></button>`).join('');
   icons();
@@ -605,22 +611,38 @@ function wireDesign() {
   const fill = $('fill'), fillable = () => { fill.closest('.check').toggleAttribute('data-off', !FILLS.includes(d.frame)); };
   fill.checked = d.fill;
   fill.addEventListener('change', () => set({ fill: fill.checked }));
-  choice(frames, FRAMES.indexOf(d.frame), (i) => { set({ frame: FRAMES[i] }); fillable(); });
+  pick.frame = choice(frames, FRAMES.indexOf(d.frame), (i) => { set({ frame: FRAMES[i] }); fillable(); });
   fillable();
 
-  choice($('pixels'), +d.dots, (i) => set({ dots: i === 1 }, 'art'));
+  pick.dots = choice($('pixels'), +d.dots, (i) => set({ dots: i === 1 }, 'art'));
   $('gaps').checked = d.gaps;
   $('gaps').addEventListener('change', (e) => set({ gaps: e.target.checked }, 'art'));
 
   $('rings').innerHTML = EYES.map((k) => `<button class="opt opt--sm" aria-label="${k} eye">${eyeIcon(k, 'ring')}</button>`).join('');
   $('centers').innerHTML = EYES.map((k) => `<button class="opt opt--sm" aria-label="${k} center">${eyeIcon(k, 'center')}</button>`).join('');
-  choice($('rings'), EYES.indexOf(d.ring), (i) => set({ ring: EYES[i] }));
-  choice($('centers'), EYES.indexOf(d.center), (i) => set({ center: EYES[i] }));
+  pick.ring = choice($('rings'), EYES.indexOf(d.ring), (i) => set({ ring: EYES[i] }));
+  pick.center = choice($('centers'), EYES.indexOf(d.center), (i) => set({ center: EYES[i] }));
 
   label.value = d.text;
   label.addEventListener('input', () => set({ text: label.value }));
   label.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'Escape') label.blur(); });
+
+  // controls follow a design set from outside, e.g. an example opened for editing
+  designSync = () => {
+    pick.frame.select(FRAMES.indexOf(d.frame));
+    pick.dots.select(+d.dots);
+    pick.ring.select(EYES.indexOf(d.ring));
+    pick.center.select(EYES.indexOf(d.center));
+    $('round').checked = d.round;
+    fill.checked = d.fill;
+    $('gaps').checked = d.gaps;
+    label.value = d.text;
+    icons();
+    fillable();
+  };
 }
+
+let designSync = () => {};
 
 let zoomSync = () => {}, brushSync = () => {};
 
@@ -628,9 +650,11 @@ let zoomSync = () => {}, brushSync = () => {};
 
 const formatSeg = segmented($('format'), (i) => { state.svg = i === 1; syncFormat(); remember(); });
 const sizes = picker($('size'), (i) => { state.size = i; remember(); });
+$('alpha').addEventListener('change', (e) => { state.alpha = e.target.checked; remember(); });
 
 function syncFormat() {
   $('size').toggleAttribute('data-off', state.svg);
+  $('alpha').closest('.check').toggleAttribute('data-off', state.svg);
   if (!comp) return;
   const list = pngSizes(comp);
   sizes.set(list.map(({ w, h }) => `${w}×${h}<small>px</small>`), Math.min(state.size, list.length - 1));
@@ -650,7 +674,8 @@ async function download({ size, item } = {}) {
     drawCode(p, state.n, bits, free, dots, gaps);
     return t({ bytes: saveSvg(toSvg(comp, p.d, colors(), !dots && !gaps), fileName()) });
   }
-  const list = pngSizes(it.comp), { p } = list[size ? Math.min(1, list.length - 1) : sizes.index], c = pngCanvas(p, it);
+  const list = pngSizes(it.comp), { p } = list[size ? Math.min(1, list.length - 1) : sizes.index];
+  const c = pngCanvas(p, item ? it : { ...it, colors: { ...it.colors, paper: state.alpha ? null : it.colors.paper } });
   t({ bytes: await savePng(c, it.name), w: c.width, h: c.height });
 }
 
@@ -684,6 +709,7 @@ function setPage(i, quiet = false) {
 }
 
 function wirePages() {
+  trapezoids($('pages'));
   pageTabs.forEach((t, i) => t.addEventListener('click', () => setPage(i)));
   $('pages').addEventListener('keydown', (e) => {
     const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -693,29 +719,12 @@ function wirePages() {
     pageTabs[i].focus();
   });
   $('create').addEventListener('click', () => setPage(EDITOR));
-  $('slidePrev').addEventListener('click', () => go(slide - 1));
-  $('slideNext').addEventListener('click', () => go(slide + 1));
-  const showTile = $('showTile');
-  // a horizontal swipe changes the slide; a tap opens it
-  let down = null, swiped = false;
-  showTile.addEventListener('pointerdown', (e) => { down = e.clientX; swiped = false; });
-  showTile.addEventListener('pointerup', (e) => {
-    const dx = down === null ? 0 : e.clientX - down;
-    down = null;
-    if (Math.abs(dx) > 40) { swiped = true; go(slide - Math.sign(dx)); }
-  });
-  showTile.addEventListener('click', () => {
-    if (swiped) swiped = false;
-    else if (slides) openBox(() => slides[slide]);
-  });
-  showTile.addEventListener('pointerenter', () => { hovering = true; });
-  showTile.addEventListener('pointerleave', () => { hovering = false; });
+  $('slideEdit').addEventListener('click', () => editLook(shown));
   $('aboutTile').addEventListener('click', () => { if (about) openBox(() => about); });
-  new ResizeObserver(paintShows).observe(showTile);
   new ResizeObserver(paintShows).observe($('aboutTile'));
 }
 
-let shows, slides = null, about = null, slide = 0, autoplay = 0, hovering = false;
+let shows, slides = null, about = null, showReel = null;
 
 /** Renders the showcase designs once, then hands the engine back to the editor. */
 function renderShows() {
@@ -725,21 +734,20 @@ function renderShows() {
     t({ looks: items.length });
     if (state.minVersion) engine.setText(state.text);
     invalidate('frame');
-    const canvas = (tile) => tile.appendChild(Object.assign(document.createElement('canvas'), { className: 'smooth' }));
-    slides = items.slice(0, LOOKS.length).map((it) => ({ ...it, canvas: canvas($('showTile')) }));
-    about = { ...items[LOOKS.length], canvas: canvas($('aboutTile')) };
+    slides = items.slice(0, LOOKS.length);
+    showReel = reel($('reel'), $('reelAnchor'), slides, { onCenter: caption, onPick: (i) => openBox(() => slides[i]) });
+    play();
+    about = { ...items[LOOKS.length], canvas: $('aboutTile').appendChild(Object.assign(document.createElement('canvas'), { className: 'smooth' })) };
     about.canvas.dataset.on = '';
     $('aboutTile').style.setProperty('--paper', about.colors.paper);
     paintShows();
-    go(slide);
-    delete $('showTile').dataset.busy;
     delete $('aboutTile').dataset.busy;
   }).catch((e) => warn('showcase', 'render failed', String(e)));
 }
 
-/** Paints each showcase item at device pixels for its tile, the paper filling the tile. */
+/** Paints the More page's design at device pixels for its tile, the paper filling the tile. */
 function paintShows() {
-  for (const it of [...(slides ?? []), ...(about ? [about] : [])]) {
+  for (const it of about ? [about] : []) {
     const c = it.canvas, dpr = devicePixelRatio || 1, px = Math.round(c.parentElement.clientWidth * dpr);
     if (!px) continue;
     c.width = c.height = px;
@@ -750,25 +758,52 @@ function paintShows() {
   }
 }
 
-function go(i) {
-  if (!slides) return;
-  slide = (i + slides.length) % slides.length;
-  slides.forEach((s, j) => s.canvas.toggleAttribute('data-on', j === slide));
-  $('showTile').style.setProperty('--paper', slides[slide].colors.paper);
-  $('slideCount').textContent = `0${slide + 1} / 0${slides.length}`;
-  $('slideTitle').textContent = LOOKS[slide].title;
-  $('slideMeta').textContent = LOOKS[slide].meta;
-  play();
+let shown = 0;  // the example named under the headline
+
+/** Names the design in the middle of the reel: the old name drifts up and out, the new one rises in. */
+function caption(i) {
+  const two = (k) => String(k).padStart(2, '0'), el = $('slideText'), first = !$('slideTitle').textContent;
+  const fill = () => {
+    $('slideTitle').textContent = LOOKS[i].title;
+    $('slideMeta').textContent = LOOKS[i].meta;
+  };
+  shown = i;
+  $('slideCount').textContent = `${two(i + 1)} / ${two(LOOKS.length)}`;
+  if (first) return fill();
+  el.getAnimations().forEach((a) => a.cancel());
+  const out = el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)', filter: 'blur(6px)' }], { duration: 240, easing: 'ease-in', fill: 'forwards' });
+  out.finished.then(() => {
+    fill();
+    el.animate([{ opacity: 0, transform: 'translateY(10px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 520, easing: 'cubic-bezier(.2, .7, .2, 1)' });
+    out.cancel();
+  }, () => {});
 }
 
-/** Advances the carousel every few seconds while it is in view and left alone. */
+/** Opens example i in the editor with its settings, ready to change. */
+function editLook(i) {
+  const look = LOOKS[i], it = slides?.[i];
+  if (!it) return;
+  Object.assign(state.design, DESIGN0, look.design);
+  designSync();
+  state.contrast = look.contrast ?? 0;
+  state.bright = look.bright ?? 0;
+  state.invert = !!look.invert;
+  state.pickedVersion = it.v;
+  state.name = it.name.replace(/^qixel-/, '');
+  $('fileName').textContent = state.file = look.img.split('/').pop();
+  $('pick').dataset.filled = '';
+  for (const k of ['contrast', 'bright']) { $(k).value = state[k]; $(k).dispatchEvent(new Event('input')); }
+  $('invert').checked = state.invert;
+  $('text').value = look.text;
+  setText(look.text);
+  log('showcase', 'edit', look.title);
+  setPage(EDITOR);
+  setSource(look.img, 'example');
+}
+
+/** The reel moves only while Home is in view and the lightbox is closed. */
 function play() {
-  clearTimeout(autoplay);
-  if (state.page !== HOME || !slides) return;
-  autoplay = setTimeout(() => {
-    if (hovering || box.dataset.open !== undefined || document.hidden) play();
-    else go(slide + 1);
-  }, 5200);
+  showReel?.play(state.page === HOME && box.dataset.open === undefined);
 }
 
 // ---------- saved state ----------
@@ -777,9 +812,9 @@ let srcData = null, maskData = null;  // encoded image and painted mask, cached 
 
 function snapshot() {
   if (!mask.auto) maskData ??= mask.canvas.toDataURL();
-  const { page, step, dtab, tool, brush, svg, size, text, pickedVersion, view, contrast, bright, invert, design, name, file } = state;
+  const { page, step, dtab, tool, brush, svg, alpha, size, text, pickedVersion, view, contrast, bright, invert, design, name, file } = state;
   return {
-    page, step, dtab, tool, brush, svg, size, text, pickedVersion, view, contrast, bright, invert, design, name, file,
+    page, step, dtab, tool, brush, svg, alpha, size, text, pickedVersion, view, contrast, bright, invert, design, name, file,
     image: srcData, mask: mask.auto ? null : maskData,
   };
 }
@@ -790,7 +825,7 @@ function remember() {
 
 /** Puts saved settings into state and the controls, before they are wired. */
 function restore(s) {
-  for (const k of ['page', 'step', 'dtab', 'tool', 'brush', 'svg', 'size', 'pickedVersion', 'view', 'contrast', 'bright', 'invert', 'name', 'file']) {
+  for (const k of ['page', 'step', 'dtab', 'tool', 'brush', 'svg', 'alpha', 'size', 'pickedVersion', 'view', 'contrast', 'bright', 'invert', 'name', 'file']) {
     if (s[k] !== undefined) state[k] = s[k];
   }
   Object.assign(state.design, s.design);
@@ -799,6 +834,7 @@ function restore(s) {
   $('contrast').value = state.contrast;
   $('bright').value = state.bright;
   $('invert').checked = state.invert;
+  $('alpha').checked = state.alpha;
   $('brush').value = state.brush;
   if (state.file) { $('fileName').textContent = state.file; $('pick').dataset.filled = ''; }
   formatSeg.select(+state.svg, false);

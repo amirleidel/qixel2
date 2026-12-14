@@ -32,30 +32,28 @@
 <main class="app">
   <div class="deck">
     <nav class="pages" role="tablist" aria-label="Pages" id="pages">
-      <button class="page-tab" role="tab" id="page-0" aria-controls="home" aria-selected="true"><svg class="page-tab__shape" viewBox="0 0 132 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 42 13 7Q15.6 0 23 0h86q7.4 0 10 7l13 35"/></svg><span>Home</span></button>
-      <button class="page-tab" role="tab" id="page-1" aria-controls="card" aria-selected="false" tabindex="-1"><svg class="page-tab__shape" viewBox="0 0 132 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 42 13 7Q15.6 0 23 0h86q7.4 0 10 7l13 35"/></svg><span>Editor</span></button>
-      <button class="page-tab" role="tab" id="page-2" aria-controls="more" aria-selected="false" tabindex="-1"><svg class="page-tab__shape" viewBox="0 0 132 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 42 13 7Q15.6 0 23 0h86q7.4 0 10 7l13 35"/></svg><span>More</span></button>
+      <button class="page-tab" role="tab" id="page-0" aria-controls="home" aria-selected="true"><svg class="page-tab__shape" aria-hidden="true"><path/></svg><span>Home</span></button>
+      <button class="page-tab page-tab--accent" role="tab" id="page-1" aria-controls="card" aria-selected="false" tabindex="-1"><svg class="page-tab__shape" aria-hidden="true"><path/></svg><span>Editor</span></button>
+      <button class="page-tab" role="tab" id="page-2" aria-controls="more" aria-selected="false" tabindex="-1"><svg class="page-tab__shape" aria-hidden="true"><path/></svg><span>More</span></button>
     </nav>
 
   <section class="card glass glass--lit" id="home" role="tabpanel" aria-labelledby="page-0">
-    <div class="stage">
-      <div class="tile tile--show" id="showTile" data-busy>
-        <div class="tile__busy"><span class="spinner"></span></div>
-      </div>
-    </div>
+    <div class="reel" id="reel"></div>
+    <div class="stage stage--reel" id="reelAnchor"></div>
     <div class="panel">
       <div class="panel__head">
         <span class="meta">qixel /<br>halftone qr</span>
-        <span class="num" id="slideCount">01 / 05</span>
+        <span class="num" id="slideCount"></span>
       </div>
       <div class="panes">
         <div class="pane">
           <h1 class="display">Halftone<br>QR codes.</h1>
           <p class="lede">Your image, inside the code.</p>
           <div class="row slide">
-            <div class="slide__text"><span class="slide__title" id="slideTitle"></span><span class="meta" id="slideMeta"></span></div>
-            <button class="ibtn push flip" id="slidePrev" aria-label="Previous design"><svg class="icon"><use href="img/icons.svg#arrow"/></svg></button>
-            <button class="ibtn" id="slideNext" aria-label="Next design"><svg class="icon"><use href="img/icons.svg#arrow"/></svg></button>
+            <div class="slide__text" id="slideText">
+              <span class="slide__title"><span id="slideTitle"></span><button class="ibtn slide__edit" id="slideEdit" aria-label="Edit this design"><svg class="icon"><use href="img/icons.svg#edit"/></svg></button></span>
+              <span class="meta" id="slideMeta"></span>
+            </div>
           </div>
         </div>
       </div>
@@ -183,6 +181,7 @@
             </div>
             <div class="picker" id="size" role="listbox" aria-label="Size" tabindex="0"><div class="picker__scroll"></div></div>
           </div>
+          <label class="check"><input type="checkbox" id="alpha"><span class="check__box"><svg class="icon"><use href="img/icons.svg#check"/></svg></span>With transparency</label>
         </section>
       </div>
 

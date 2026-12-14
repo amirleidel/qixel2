@@ -25,7 +25,7 @@
 }
 
 .card {
-  --stage: min(540px, calc(100svh - 298px), calc(100vw - 500px));
+  --stage: min(540px, calc(100svh - 336px), calc(100vw - 500px));
   display: grid;
   grid-template-columns: var(--stage) 360px;
   padding: 18px;
@@ -37,6 +37,7 @@
 /* ---------- Pages ---------- */
 
 .deck { display: grid; }
+.deck > .card { border-top-left-radius: 0; border-top-right-radius: 0; }  /* the tabs cover the top edge */
 body:not([data-page="editor"]) .tabs { display: none; }
 
 /* ---------- Home: hero and showcase carousel ---------- */
@@ -44,12 +45,17 @@ body:not([data-page="editor"]) .tabs { display: none; }
 .lede { margin: -14px 0 0; font-size: 18px; color: var(--text-2); }
 .slide { margin-top: 18px; }
 .slide__text { display: grid; gap: 4px; min-width: 0; }
-.slide__title { font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
-.flip .icon { transform: scaleX(-1); }
+.slide__title { display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
+.slide__edit { width: 32px; height: 32px; }
+.slide__edit .icon { width: 16px; height: 16px; }
 
-.tile--show { cursor: zoom-in; overflow: hidden; touch-action: pan-y; transition: background var(--t-slow) var(--ease); }
-.tile--show canvas { opacity: 0; transform: scale(.97); transition: opacity var(--t-slow) var(--ease), transform var(--t-slow) var(--ease); }
-.tile--show canvas[data-on] { opacity: 1; transform: none; }
+/* Home: the reel spans the card, turns around the stage's centre and fades out under the text */
+.stage--reel { aspect-ratio: 1; }
+#home .panel { position: relative; z-index: 1; pointer-events: none; }
+#home .panel :is(button, a) { pointer-events: auto; }
+.tile--show { cursor: zoom-in; overflow: hidden; }
+.tile--show canvas { opacity: 0; }
+.tile--show canvas[data-on] { opacity: 1; }
 
 /* ---------- More ---------- */
 
@@ -209,11 +215,13 @@ body[data-step="4"] .tile__label:not([hidden]) { display: block; }
   }
 
   .deck { width: 100%; }
-  .pages { padding-left: 20px; }
-  .page-tab { --w: 104px; height: 38px; margin-right: -12px; font-size: 13px; }
+  .pages { --h: 52px; }
+
+  /* stacked: the reel stays over the stage, bleeding to the card's sides */
+  .reel { inset: 0 0 auto; height: calc(var(--stage) + 24px); --fade: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
 
   .card {
-    --stage: min(100%, 520px, max(calc(100svh - 346px), 220px));
+    --stage: min(100%, 520px, max(calc(100svh - 360px), 220px));
     width: 100%;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;

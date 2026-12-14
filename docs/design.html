@@ -15,6 +15,11 @@
   .ds-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 56px; }
   .ds-hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; margin-bottom: 72px; }
   .ds-deck { display: grid; }
+  .ds-wide { grid-column: 1 / -1; }
+  .ds-reel .reel { --fade: linear-gradient(90deg, transparent 15%, #000 35%, #000 65%, transparent 85%); }
+  .ds-reel { position: relative; height: 380px; display: grid; place-items: center; }
+  .ds-reel__anchor { width: 300px; aspect-ratio: 1; }
+  .ds-deck > .ds-card { border-top-left-radius: 0; border-top-right-radius: 0; }
   .ds-card { padding: 36px; min-height: 520px; display: flex; flex-direction: column; }
   .ds-card .row-top { display: flex; justify-content: space-between; }
   .ds-card .display { margin-top: auto; }
@@ -59,7 +64,7 @@
   <!-- Hero: the core composition, page tabs on a frosted card over the scene -->
   <section class="ds-hero">
     <div class="ds-deck">
-    <nav class="pages" id="dsPages"><button class="page-tab" aria-selected="true"><svg class="page-tab__shape" viewBox="0 0 132 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 42 13 7Q15.6 0 23 0h86q7.4 0 10 7l13 35"/></svg><span>Home</span></button><button class="page-tab" aria-selected="false"><svg class="page-tab__shape" viewBox="0 0 132 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 42 13 7Q15.6 0 23 0h86q7.4 0 10 7l13 35"/></svg><span>Editor</span></button><button class="page-tab" aria-selected="false"><svg class="page-tab__shape" viewBox="0 0 132 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 42 13 7Q15.6 0 23 0h86q7.4 0 10 7l13 35"/></svg><span>More</span></button></nav>
+    <nav class="pages" id="dsPages"><button class="page-tab" aria-selected="true"><svg class="page-tab__shape" aria-hidden="true"><path/></svg><span>Home</span></button><button class="page-tab page-tab--accent" aria-selected="false"><svg class="page-tab__shape" aria-hidden="true"><path/></svg><span>Editor</span></button><button class="page-tab" aria-selected="false"><svg class="page-tab__shape" aria-hidden="true"><path/></svg><span>More</span></button></nav>
     <article class="glass glass--lit ds-card" data-lit>
       <div class="row-top">
         <span class="meta">qixel /<br>halftone qr</span>
@@ -194,6 +199,10 @@
       <header><h2 class="title">Designs</h2><span class="meta">Live engine · click for the pixel-exact lightbox</span></header>
       <div class="designs" id="designs"></div>
     </section>
+    <section class="glass ds-section ds-wide">
+      <header><h2 class="title">Reel</h2><span class="meta">Home showcase · drag to scrub</span></header>
+      <div class="ds-reel"><div class="reel" id="dsReel"></div><div class="ds-reel__anchor" id="dsReelAnchor"></div></div>
+    </section>
   </div>
 
   <div class="two">
@@ -246,9 +255,10 @@
 </svg>
 
 <script type="module">
-  import { segmented, slider, lit, picker, choice } from './js/ui.js';
+  import { segmented, slider, lit, picker, choice, trapezoids } from './js/ui.js';
   import { compose, drawCode, paint, FRAMES, EYES, frameIcon, eyeIcon } from './js/design.js';
   import { loadEngine } from './js/engine.js';
+  import { reel } from './js/reel.js';
   import { loadSource, drawSource, placement, Mask } from './js/frame.js';
 
   document.querySelectorAll('[data-lit]').forEach(lit);
@@ -264,7 +274,7 @@
   for (const [id, i] of [['frames', 7], ['rings', 3], ['centers', 2]]) choice($(id), i, () => {});
   document.querySelectorAll('.slider input').forEach((i) => slider(i, (v) => (i.dataset.fmt || '') + (i.min < 0 && v > 0 ? '+' : '') + v + (i.dataset.unit || '')));
 
-  const icons = ['logo', 'link', 'image', 'brush', 'bucket', 'eraser', 'duo', 'download', 'plus', 'arrow', 'arrow-ne', 'check', 'undo', 'redo', 'trash', 'magic', 'grid', 'contrast', 'sun', 'zoom', 'center', 'chip', 'qr', 'type', 'move', 'asterisk', 'warn', 'shapes', 'px-square', 'px-dot'];
+  const icons = ['logo', 'link', 'image', 'brush', 'bucket', 'eraser', 'duo', 'download', 'plus', 'arrow', 'arrow-ne', 'check', 'undo', 'redo', 'trash', 'magic', 'grid', 'contrast', 'sun', 'zoom', 'center', 'chip', 'qr', 'type', 'move', 'asterisk', 'warn', 'shapes', 'px-square', 'px-dot', 'edit'];
   document.getElementById('icons').innerHTML = icons.map((n) => `<figure><svg class="icon"><use href="img/icons.svg#${n}"/></svg><figcaption>${n}</figcaption></figure>`).join('');
 
   const duos = [['#101418', '#f3f1ec'], ['#0b2230', '#d9f2ef'], ['#3a1430', '#f9dcea'], ['#1d1a5e', '#e6e8ff'], ['#4a1d06', '#ffe3c7'], ['#0e2b18', '#e2f5d6']];
@@ -298,6 +308,7 @@
   document.getElementById('demoTile').style.setProperty('--code', `${100 * n / (n + 8)}%`);
 
   // page tabs: one selected
+  trapezoids($('dsPages'));
   const pageTabs = [...document.querySelectorAll('#dsPages .page-tab')];
   pageTabs.forEach((t) => t.addEventListener('click', () => pageTabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)))));
 
@@ -311,6 +322,8 @@
     { frame: 'bottom', round: true, text: 'qixel.eu', dots: false, ring: 'rounded', center: 'rounded' },
     { frame: 'circle', fill: true, dots: true, gaps: true, ring: 'circle', center: 'circle' },
     { frame: 'hexagon', round: true, fill: true, dots: false, gaps: true, ring: 'square', center: 'square', invert: true },
+    { frame: 'bubble', round: true, text: 'RSVP', dots: true, ring: 'drop', center: 'circle' },
+    { frame: 'top', round: true, text: 'Menu', dots: false, gaps: true, ring: 'almond', center: 'circle' },
   ];
   const draw = (c, look, k) => {
     const comp = compose(n, look), art = new Path2D();
@@ -342,6 +355,12 @@
       box.dataset.open = '';
     });
   });
+  const reelItems = looks.map((look) => {
+    const comp = compose(n, look), art = new Path2D();
+    drawCode(art, n, bits, free, look.dots, look.gaps);
+    return { comp, art, colors: look.invert ? { ink: PAPER, paper: INK } : { ink: INK, paper: PAPER } };
+  });
+  reel($('dsReel'), $('dsReelAnchor'), reelItems).play(true);
   const close = () => { delete box.dataset.open; setTimeout(() => { box.hidden = true; }, 320); };
   box.addEventListener('click', close);
   $('boxSave').addEventListener('click', (e) => e.stopPropagation());

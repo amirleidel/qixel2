@@ -171,6 +171,22 @@ export function slider(input, format = (v) => v) {
   return sync;
 }
 
+/**
+ * Rounded trapezoid tabs: redraws each .page-tab outline at its pixel size, so the slant
+ * and corner radius stay the same however wide the tab gets.
+ */
+export function trapezoids(root) {
+  const draw = () => root.querySelectorAll('.page-tab').forEach((t) => {
+    const w = t.offsetWidth, h = t.offsetHeight, svg = t.querySelector('svg');
+    if (!w) return;
+    const s = h * 0.36, r = Math.min(h * 0.3, 18), l = Math.hypot(s, h), dx = (s / l) * r, dy = (h / l) * r;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.querySelector('path').setAttribute('d', `M0 ${h}L${s - dx} ${dy}Q${s} 0 ${s + r} 0H${w - s - r}Q${w - s} 0 ${w - s + dx} ${dy}L${w} ${h}`);
+  });
+  new ResizeObserver(draw).observe(root);
+  draw();
+}
+
 /** Specular highlight that follows the pointer across a .glass--lit surface. */
 export function lit(el) {
   if (!matchMedia('(hover: hover)').matches) return;

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+  <!-- showcase: a leaf with bright veins on transparency; tones tuned for 1-bit -->
+  <defs>
+    <linearGradient id="l" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8a8a8a"/>
+      <stop offset=".5" stop-color="#3a3a3a"/>
+      <stop offset="1" stop-color="#0c0c0c"/>
+    </linearGradient>
+  </defs>
+  <path d="M640 110C380 110 150 250 150 470c0 70 24 130 60 170 40 36 100 60 170 60 220 0 260-300 260-590z" fill="url(#l)"/>
+  <g fill="none" stroke="#f2f2f2" stroke-linecap="round">
+    <path d="M110 700c120-140 300-340 500-560" stroke-width="22"/>
+    <path d="M300 488l-40-150M392 386l-20-160M480 290l0-120M300 488l170 30M392 386l180 10M480 290l120-20" stroke-width="14"/>
+  </g>
+</svg>

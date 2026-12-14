@@ -5,27 +5,52 @@ import { compose, drawCode, palette } from './design.js';
 // payloads are plausible but harmless: a made-up network, a fiction-reserved phone number, a public place
 export const LOOKS = [
   {
-    title: 'Café Wi-Fi', meta: 'Joins the network', img: 'img/show/cup.svg',
+    title: 'Café Wi-Fi', meta: 'Joins the network', img: 'img/show/cup.svg', version: 9,
     text: 'WIFI:T:WPA;S:Qixel Cafe;P:flatwhite42;;',
     design: { frame: 'badge', round: true, fill: true, text: 'Free Wi-Fi', dots: true, gaps: false, ring: 'rounded', center: 'circle' },
   },
   {
-    title: 'Pet tag', meta: 'Calls the owner', img: 'img/show/paw.svg', contrast: 20,
-    text: 'tel:+15555550123',
-    design: { frame: 'bottom', round: true, text: 'If found, call me', dots: false, gaps: true, ring: 'rounded', center: 'rounded' },
-  },
-  {
-    title: 'Trailhead', meta: 'Opens the map', img: 'img/show/peak.svg', invert: true,
+    title: 'Trailhead', meta: 'Opens the map', img: 'img/show/peak.svg', invert: true, contrast: 25, version: 8,
     text: 'geo:47.5622,13.6493',
     design: { frame: 'circle', fill: true, dots: true, gaps: false, ring: 'circle', center: 'circle' },
   },
   {
-    title: 'Record store', meta: 'Plays the album', img: 'img/show/vinyl.svg',
+    title: 'Wedding', meta: 'Sends the RSVP', img: 'img/show/heart.svg', version: 5,
+    text: 'https://qixel.eu/#rsvp',
+    design: { frame: 'bubble', round: true, text: 'RSVP', dots: true, gaps: false, ring: 'circle', center: 'circle' },
+  },
+  {
+    title: 'Pet tag', meta: 'Calls the owner', img: 'img/show/paw.svg', contrast: 20, version: 6,
+    text: 'tel:+15555550123',
+    design: { frame: 'bottom', round: true, text: 'If found, call me', dots: false, gaps: true, ring: 'rounded', center: 'rounded' },
+  },
+  {
+    title: 'Gig poster', meta: 'Plays the single', img: 'img/show/note.svg', invert: true, version: 7,
+    text: 'https://qixel.eu/#live',
+    design: { frame: 'corners', round: true, dots: true, gaps: false, ring: 'drop', center: 'circle' },
+  },
+  {
+    title: 'Record store', meta: 'Plays the album', img: 'img/show/vinyl.svg', version: 10,
     text: 'https://qixel.eu/#vinyl',
     design: { frame: 'hexagon', round: true, fill: true, dots: false, gaps: false, ring: 'square', center: 'square' },
   },
   {
-    title: 'Planetarium', meta: 'Books the show', img: 'img/demo.svg',
+    title: 'Plant care', meta: 'Shows watering tips', img: 'img/show/leaf.svg', version: 6,
+    text: 'https://qixel.eu/#monstera',
+    design: { frame: 'none', dots: true, gaps: true, ring: 'leaf', center: 'leaf' },
+  },
+  {
+    title: 'EV charger', meta: 'Starts charging', img: 'img/show/bolt.svg', version: 7,
+    text: 'https://qixel.eu/#ev-07',
+    design: { frame: 'square', round: true, dots: false, gaps: true, ring: 'rounded', center: 'square' },
+  },
+  {
+    title: 'Sushi bar', meta: 'Opens the menu', img: 'img/show/fish.svg', version: 8,
+    text: 'https://qixel.eu/#menu',
+    design: { frame: 'top', round: true, text: 'Menu', dots: false, gaps: false, ring: 'almond', center: 'circle' },
+  },
+  {
+    title: 'Planetarium', meta: 'Books the show', img: 'img/demo.svg', version: 10,
     text: 'https://qixel.eu/#stars',
     design: { frame: 'bubble', round: true, text: 'Tonight 21:00', dots: true, gaps: false, ring: 'leaf', center: 'circle' },
   },
@@ -36,7 +61,7 @@ export const ABOUT = {
   design: { frame: 'bottom', round: true, text: 'ajgl.blog', dots: false, gaps: false, ring: 'rounded', center: 'circle' },
 };
 
-const VERSION = 10;
+const VERSION = 10;  // when a look names none
 
 /**
  * Renders looks to { comp, art, colors, name }. Images load first, then every engine call runs
@@ -48,7 +73,7 @@ export async function renderLooks(engine, looks, measure) {
   const r = engine.autoRes, ag = new OffscreenCanvas(r, r).getContext('2d', { willReadFrequently: true });
   return looks.map((look, i) => {
     const src = srcs[i], view = { x: 0.5, y: 0.5, zoom: 1 }, p = placement(src, view);
-    const v = Math.max(engine.setText(look.text), VERSION), n = v * 4 + 17, s = n * 3;
+    const v = Math.max(engine.setText(look.text), look.version ?? VERSION), n = v * 4 + 17, s = n * 3;
     const g = new OffscreenCanvas(s, s).getContext('2d', { willReadFrequently: true });
     drawSource(g, s, src, view);
     const px = g.getImageData(0, 0, s, s).data;
@@ -66,6 +91,6 @@ export async function renderLooks(engine, looks, measure) {
     const art = new Path2D();
     drawCode(art, n, bits, engine.freeModules(n).slice(), look.design.dots, look.design.gaps);
     const name = `qixel-${look.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-    return { comp: compose(n, look.design, measure), art, colors: palette(look.invert), name };
+    return { comp: compose(n, look.design, measure), art, colors: palette(look.invert), name, v };
   });
 }

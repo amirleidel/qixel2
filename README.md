@@ -13,10 +13,10 @@ adaptive error diffusion (GAED, Chung et al. 2011). Error correction is always l
       qrcodegen.*  Project Nayuki's QR encoder (MIT), included as one translation unit
       libc/        header shims for the freestanding build
     docs/        the site, served as-is by GitHub Pages
-      index.html   app: Home (showcase carousel), Editor (six steps), More (about)
+      index.html   app: Home (3D showcase reel), Editor (six steps), More (about)
       design.html  design system showcase (uses the live CSS and engine)
       js/          main (state, pipeline, pages, UI), engine, frame (image + mask), design (frames, eyes,
-                   dots, canvas + SVG painters), showcase (landing designs), store (saved state),
+                   dots, canvas + SVG painters), showcase (landing designs), reel (Home's 3D reel), store (saved state),
                    export, ui, log
       css/         qixel.css (design system), app.css (layout)
       img/show/    grayscale showcase illustrations, tuned for 1-bit
@@ -55,7 +55,7 @@ The app keeps a log buffer from boot, invisible to users.
 - `qixel.logs()`: everything logged so far (stage timings, chosen mask pattern, tone range, auto-mask kind, errors).
 - `qixel.state`: current app state. `qixel.flush()`: run the render pipeline now. `qixel.engine`, `qixel.mask`: live engine and mask objects.
 - `qixel.design({ frame: 'badge', dots: true, ring: 'leaf' })`: change the design and re-render; returns the layout.
-- `qixel.png(3)`: the design as a canvas at 3 px per subpixel, for scan tests; `qixel.png(3, i)` renders showcase `i`.
+- `qixel.png(3)`: the design as a canvas at 3 px per subpixel, for scan tests; `qixel.png(3, i)` renders showcase `i`. Showcase looks in `js/showcase.js` set their own `version` (5–10); the Edit button under the Home caption loads one into the editor.
 - Saved state: the editor and UI live in `localStorage['qixel']` (one JSON string, image as WebP). `localStorage.removeItem('qixel')` starts fresh.
 
 ## Verifying scans
