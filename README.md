@@ -8,6 +8,16 @@ Every module is split into 3×3 subpixels. The center subpixel always carries th
 inside the painted mask the eight around it carry the image, dithered with gradient-based
 adaptive error diffusion (GAED, Chung et al. 2011). Error correction is always level H.
 
+<p align="center"><img src="assets/home.webp" alt="qixel landing page with the 3D reel of example codes" width="900"></p>
+<p align="center"><sub><b>Home.</b> A reel of eleven example codes turns in 3D: café Wi-Fi, trailhead map, museum audio
+guide and more. Each one scans. The caption names what it is for, and the orange pencil opens that design in the
+editor with every setting already in place. On phones the reel becomes a flat strip.</sub></p>
+
+<p align="center"><img src="assets/editor.webp" alt="qixel editor showing the Customize step with a portrait inside a round QR code" width="900"></p>
+<p align="center"><sub><b>Editor.</b> Six steps from left to right: Link, Image, Mask, Style, Customize, Save. Here
+Vermeer's Girl with a Pearl Earring is dithered into a round version 6 code with dot pixels. The preview updates
+as you change frames, pixel shapes and finder eyes. Everything runs in the browser; nothing is uploaded.</sub></p>
+
 ## Layout
 
     core/        C engine (freestanding, no libc) -> docs/qixel.wasm
@@ -22,6 +32,7 @@ adaptive error diffusion (GAED, Chung et al. 2011). Error correction is always l
                    export, ui, log
       css/         qixel.css (design system), app.css (layout)
       img/show/    grayscale showcase illustrations, tuned for 1-bit
+    assets/      README screenshots
     tools/       serve.py (dev server), render.mjs (engine in Node), decode.py (ZXing/OpenCV scan test)
     build.ps1    compiles the engine
 
@@ -69,3 +80,11 @@ The app keeps a log buffer from boot, invisible to users.
 
 `decode.py` reads each code sharp, blurred, downscaled and tilted. ZXing (`Z`) is the
 reference; OpenCV's detector (`C`) is known to struggle with halftone codes.
+
+## AI usage
+
+qixel was built with [Claude Code](https://claude.com/claude-code), Anthropic's coding agent. I gave it my own
+implementation of the halftone dithering algorithm as a starting point; Claude ported it to C, extended it, and
+wrote the WebAssembly bridge, the interface, the example designs and these docs. I set the direction and the
+design, tested everything in the browser and on my phone, and decided what stayed. Commits made with Claude
+carry a `Co-Authored-By: Claude` line.
