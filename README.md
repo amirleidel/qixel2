@@ -20,7 +20,7 @@ adaptive error diffusion (GAED, Chung et al. 2011). Error correction is always l
                    export, ui, log
       css/         qixel.css (design system), app.css (layout)
       img/show/    grayscale showcase illustrations, tuned for 1-bit
-    tools/       dev checks: render.mjs (engine in Node), decode.py (ZXing/OpenCV scan test)
+    tools/       serve.py (dev server), render.mjs (engine in Node), decode.py (ZXing/OpenCV scan test)
     build.ps1    compiles the engine
 
 ## Build
@@ -34,9 +34,11 @@ changing anything in `core/`.
 
 ## Run locally
 
-    python -m http.server 2323 --directory docs
+    python tools/serve.py
 
-then open http://localhost:2323. (`.claude/launch.json` has the same command.)
+then open http://localhost:2323, or this machine's LAN address from a phone. It is a plain static
+server that tells browsers to revalidate every file, so phones never run stale scripts or icons.
+(`.claude/launch.json` has the same command.)
 
 ## Deploy (GitHub Pages)
 
@@ -55,7 +57,7 @@ The app keeps a log buffer from boot, invisible to users.
 - `qixel.logs()`: everything logged so far (stage timings, chosen mask pattern, tone range, auto-mask kind, errors).
 - `qixel.state`: current app state. `qixel.flush()`: run the render pipeline now. `qixel.engine`, `qixel.mask`: live engine and mask objects.
 - `qixel.design({ frame: 'badge', dots: true, ring: 'leaf' })`: change the design and re-render; returns the layout.
-- `qixel.png(3)`: the design as a canvas at 3 px per subpixel, for scan tests; `qixel.png(3, i)` renders showcase `i`. Showcase looks in `js/showcase.js` set their own `version` (5–10); the Edit button under the Home caption loads one into the editor.
+- `qixel.png(3)`: the design as a canvas at 3 px per subpixel, for scan tests; `qixel.png(3, i)` renders showcase `i`. Showcase looks in `js/showcase.js` set their own `version` (5–10); the Edit button under the Home caption loads one into the editor. `#editor` and `#more` link straight to those pages. Touch phones start the reel as a flat strip; elsewhere it watches its frame rate and goes flat when it lags; `qixel.flatReel()` forces it.
 - Saved state: the editor and UI live in `localStorage['qixel']` (one JSON string, image as WebP). `localStorage.removeItem('qixel')` starts fresh.
 
 ## Verifying scans

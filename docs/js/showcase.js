@@ -5,52 +5,57 @@ import { compose, drawCode, palette } from './design.js';
 // payloads are plausible but harmless: a made-up network, a fiction-reserved phone number, a public place
 export const LOOKS = [
   {
-    title: 'Café Wi-Fi', meta: 'Joins the network', img: 'img/show/cup.svg', version: 9,
+    title: 'Café Wi-Fi', icon: 't-wifi', meta: 'Joins the network', img: 'img/show/cup.svg', version: 9,
     text: 'WIFI:T:WPA;S:Qixel Cafe;P:flatwhite42;;',
     design: { frame: 'badge', round: true, fill: true, text: 'Free Wi-Fi', dots: true, gaps: false, ring: 'rounded', center: 'circle' },
   },
   {
-    title: 'Trailhead', meta: 'Opens the map', img: 'img/show/peak.svg', invert: true, contrast: 25, version: 8,
+    title: 'Trailhead', icon: 't-mountain', meta: 'Opens the map', img: 'img/show/peak.svg', invert: true, contrast: 25, version: 8,
     text: 'geo:47.5622,13.6493',
     design: { frame: 'circle', fill: true, dots: true, gaps: false, ring: 'circle', center: 'circle' },
   },
   {
-    title: 'Wedding', meta: 'Sends the RSVP', img: 'img/show/heart.svg', version: 5,
+    title: 'Museum', icon: 't-headphones', meta: 'Plays the audio guide', img: 'img/show/pearl.webp', contrast: 30, version: 6,
+    text: 'https://qixel.eu/#pearl',
+    design: { frame: 'circle', fill: true, dots: true, gaps: false, ring: 'circle', center: 'circle' },
+  },
+  {
+    title: 'Wedding', icon: 't-heart', meta: 'Sends the RSVP', img: 'img/show/heart.svg', version: 5,
     text: 'https://qixel.eu/#rsvp',
     design: { frame: 'bubble', round: true, text: 'RSVP', dots: true, gaps: false, ring: 'circle', center: 'circle' },
   },
   {
-    title: 'Pet tag', meta: 'Calls the owner', img: 'img/show/paw.svg', contrast: 20, version: 6,
+    title: 'Pet tag', icon: 't-paw', meta: 'Calls the owner', img: 'img/show/paw.svg', contrast: 20, version: 6,
     text: 'tel:+15555550123',
     design: { frame: 'bottom', round: true, text: 'If found, call me', dots: false, gaps: true, ring: 'rounded', center: 'rounded' },
   },
   {
-    title: 'Gig poster', meta: 'Plays the single', img: 'img/show/note.svg', invert: true, version: 7,
+    title: 'Gig poster', icon: 't-music', meta: 'Plays the single', img: 'img/show/note.svg', invert: true, version: 7,
     text: 'https://qixel.eu/#live',
     design: { frame: 'corners', round: true, dots: true, gaps: false, ring: 'drop', center: 'circle' },
   },
   {
-    title: 'Record store', meta: 'Plays the album', img: 'img/show/vinyl.svg', version: 10,
+    title: 'Record store', icon: 't-disc', meta: 'Plays the album', img: 'img/show/vinyl.svg', version: 10,
     text: 'https://qixel.eu/#vinyl',
     design: { frame: 'hexagon', round: true, fill: true, dots: false, gaps: false, ring: 'square', center: 'square' },
   },
   {
-    title: 'Plant care', meta: 'Shows watering tips', img: 'img/show/leaf.svg', version: 6,
+    title: 'Plant care', icon: 't-leaf', meta: 'Shows watering tips', img: 'img/show/leaf.svg', version: 6,
     text: 'https://qixel.eu/#monstera',
     design: { frame: 'none', dots: true, gaps: true, ring: 'leaf', center: 'leaf' },
   },
   {
-    title: 'EV charger', meta: 'Starts charging', img: 'img/show/bolt.svg', version: 7,
+    title: 'EV charger', icon: 't-bolt', meta: 'Starts charging', img: 'img/show/bolt.svg', version: 7,
     text: 'https://qixel.eu/#ev-07',
     design: { frame: 'square', round: true, dots: false, gaps: true, ring: 'rounded', center: 'square' },
   },
   {
-    title: 'Sushi bar', meta: 'Opens the menu', img: 'img/show/fish.svg', version: 8,
+    title: 'Sushi bar', icon: 't-fish', meta: 'Opens the menu', img: 'img/show/fish.svg', version: 8,
     text: 'https://qixel.eu/#menu',
     design: { frame: 'top', round: true, text: 'Menu', dots: false, gaps: false, ring: 'almond', center: 'circle' },
   },
   {
-    title: 'Planetarium', meta: 'Books the show', img: 'img/demo.svg', version: 10,
+    title: 'Planetarium', icon: 't-planet', meta: 'Books the show', img: 'img/demo.svg', version: 10,
     text: 'https://qixel.eu/#stars',
     design: { frame: 'bubble', round: true, text: 'Tonight 21:00', dots: true, gaps: false, ring: 'leaf', center: 'circle' },
   },

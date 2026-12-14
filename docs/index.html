@@ -39,7 +39,15 @@
 
   <section class="card glass glass--lit" id="home" role="tabpanel" aria-labelledby="page-0">
     <div class="reel" id="reel"></div>
-    <div class="stage stage--reel" id="reelAnchor"></div>
+    <div class="stage stage--reel" id="reelAnchor">
+      <div class="slide__text" id="slideText">
+        <svg class="icon slide__icon" aria-hidden="true"><use id="slideIcon"/></svg>
+        <div class="slide__words">
+          <span class="slide__title"><span id="slideTitle"></span><button class="orb orb--cta slide__edit" id="slideEdit" aria-label="Edit this design"><svg class="icon"><use href="img/icons.svg#edit"/></svg></button></span>
+          <span class="meta" id="slideMeta"></span>
+        </div>
+      </div>
+    </div>
     <div class="panel">
       <div class="panel__head">
         <span class="meta">qixel /<br>halftone qr</span>
@@ -49,16 +57,10 @@
         <div class="pane">
           <h1 class="display">Halftone<br>QR codes.</h1>
           <p class="lede">Your image, inside the code.</p>
-          <div class="row slide">
-            <div class="slide__text" id="slideText">
-              <span class="slide__title"><span id="slideTitle"></span><button class="ibtn slide__edit" id="slideEdit" aria-label="Edit this design"><svg class="icon"><use href="img/icons.svg#edit"/></svg></button></span>
-              <span class="meta" id="slideMeta"></span>
-            </div>
-          </div>
         </div>
       </div>
       <div class="panel__foot">
-        <button class="orb orb--morph orb--cta" id="create"><svg class="icon"><use href="img/icons.svg#arrow"/></svg><span class="orb__label">Create</span></button>
+        <button class="orb orb--morph orb--cta" id="create"><svg class="icon"><use href="img/icons.svg#arrow"/></svg><span class="orb__label">Create New</span></button>
       </div>
     </div>
   </section>
@@ -95,10 +97,19 @@
       <div class="panes">
         <section class="pane" id="pane-0" role="tabpanel" aria-labelledby="tab-0">
           <h2 class="display">Link.</h2>
+          <div class="seg seg--sm seg--fill kinds" id="kind" aria-label="Content type">
+            <span class="seg__thumb"></span>
+            <button class="seg__btn" aria-pressed="false">Text</button>
+            <button class="seg__btn" aria-pressed="true">URL</button>
+            <button class="seg__btn" aria-pressed="false">Phone</button>
+            <button class="seg__btn" aria-pressed="false">Email</button>
+            <button class="seg__btn" aria-pressed="false">Place</button>
+          </div>
           <div class="field-wrap">
             <label class="field" id="field">
               <svg class="icon"><use href="img/icons.svg#link"/></svg>
-              <input id="text" size="1" value="https://qixel.eu" placeholder="https://" aria-label="Link or text" spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="next">
+              <span class="field__prefix" id="prefix">https://</span>
+              <input id="text" size="1" value="qixel.eu" placeholder="qixel.eu" aria-label="Link or text" spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="next">
             </label>
             <span class="num field__count" id="bytes" aria-live="polite"></span>
           </div>
@@ -208,11 +219,11 @@
           <p>It runs entirely in your browser. Nothing is uploaded.</p>
           <dl class="credits">
             <dt class="meta">Inspired by</dt>
-            <dd>Halftone QR Codes <span>Chu, Chang, Lee &amp; Mitra · SIGGRAPH Asia 2013</span></dd>
+            <dd>Halftone QR Codes <a href="https://doi.org/10.1145/2508363.2508408" target="_blank" rel="noopener"><svg class="icon"><use href="img/icons.svg#link"/></svg><b>doi.org/10.1145/2508363.2508408</b></a><span>Chu, Chang, Lee &amp; Mitra · SIGGRAPH Asia 2013</span></dd>
             <dt class="meta">Dithering</dt>
-            <dd>Adaptive error diffusion <span>Chung et al. 2011</span></dd>
+            <dd>Adaptive error diffusion <a href="https://doi.org/10.1016/j.eswa.2010.07.079" target="_blank" rel="noopener"><svg class="icon"><use href="img/icons.svg#link"/></svg><b>doi.org/10.1016/j.eswa.2010.07.079</b></a><span>Chung et al. 2011</span></dd>
             <dt class="meta">Encoder</dt>
-            <dd>QR Code generator <span>Project Nayuki · MIT</span></dd>
+            <dd>QR Code generator <a href="https://www.nayuki.io/page/qr-code-generator-library" target="_blank" rel="noopener"><svg class="icon"><use href="img/icons.svg#link"/></svg><b>nayuki.io/page/qr-code-generator-library</b></a><span>Project Nayuki · MIT</span></dd>
           </dl>
         </div>
       </div>

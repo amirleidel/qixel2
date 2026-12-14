@@ -209,8 +209,16 @@
     <section class="glass ds-section">
       <header><h2 class="title">Inputs</h2><span class="meta">Field · file · sliders</span></header>
       <div class="stack">
+        <div class="seg seg--sm seg--fill" id="dsKind" aria-label="Content type">
+          <span class="seg__thumb"></span>
+          <button class="seg__btn" aria-pressed="false">Text</button>
+          <button class="seg__btn" aria-pressed="true">URL</button>
+          <button class="seg__btn" aria-pressed="false">Phone</button>
+          <button class="seg__btn" aria-pressed="false">Email</button>
+          <button class="seg__btn" aria-pressed="false">Place</button>
+        </div>
         <div class="field-wrap">
-          <label class="field"><svg class="icon"><use href="img/icons.svg#link"/></svg><input value="https://qixel.eu" aria-label="Link" spellcheck="false"></label>
+          <label class="field" id="dsField"><svg class="icon"><use href="img/icons.svg#link"/></svg><span class="field__prefix">https://</span><input value="qixel.eu" aria-label="Link" spellcheck="false"></label>
           <span class="num field__count">16 Bytes</span>
         </div>
         <div class="field-wrap">
@@ -265,6 +273,13 @@
   segmented(document.getElementById('tabs'));
   segmented(document.getElementById('tool'));
   segmented(document.getElementById('format'));
+  // content type: icon and muted scheme follow the selection
+  const KINDS = [['type', ''], ['link', 'https://'], ['phone', 'tel:'], ['mail', 'mailto:'], ['pin', 'geo:']];
+  segmented(document.getElementById('dsKind'), (i) => {
+    const f = document.getElementById('dsField');
+    f.querySelector('use').setAttribute('href', `img/icons.svg#${KINDS[i][0]}`);
+    f.querySelector('.field__prefix').textContent = KINDS[i][1];
+  });
   picker(document.getElementById('size')).set(['1917×2133<small>px</small>', '852×948<small>px</small>', '426×474<small>px</small>']);
   segmented(document.getElementById('dtab'));
   const $ = (id) => document.getElementById(id);
@@ -274,7 +289,8 @@
   for (const [id, i] of [['frames', 7], ['rings', 3], ['centers', 2]]) choice($(id), i, () => {});
   document.querySelectorAll('.slider input').forEach((i) => slider(i, (v) => (i.dataset.fmt || '') + (i.min < 0 && v > 0 ? '+' : '') + v + (i.dataset.unit || '')));
 
-  const icons = ['logo', 'link', 'image', 'brush', 'bucket', 'eraser', 'duo', 'download', 'plus', 'arrow', 'arrow-ne', 'check', 'undo', 'redo', 'trash', 'magic', 'grid', 'contrast', 'sun', 'zoom', 'center', 'chip', 'qr', 'type', 'move', 'asterisk', 'warn', 'shapes', 'px-square', 'px-dot', 'edit'];
+  const icons = ['logo', 'link', 'image', 'brush', 'bucket', 'eraser', 'duo', 'download', 'plus', 'arrow', 'arrow-ne', 'check', 'undo', 'redo', 'trash', 'magic', 'grid', 'contrast', 'sun', 'zoom', 'center', 'chip', 'qr', 'type', 'move', 'asterisk', 'warn', 'shapes', 'px-square', 'px-dot', 'edit', 'phone', 'mail', 'pin',
+    't-wifi', 't-mountain', 't-headphones', 't-heart', 't-paw', 't-music', 't-disc', 't-leaf', 't-bolt', 't-fish', 't-planet'];
   document.getElementById('icons').innerHTML = icons.map((n) => `<figure><svg class="icon"><use href="img/icons.svg#${n}"/></svg><figcaption>${n}</figcaption></figure>`).join('');
 
   const duos = [['#101418', '#f3f1ec'], ['#0b2230', '#d9f2ef'], ['#3a1430', '#f9dcea'], ['#1d1a5e', '#e6e8ff'], ['#4a1d06', '#ffe3c7'], ['#0e2b18', '#e2f5d6']];

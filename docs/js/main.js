@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const AUTO_RES = 10;  // default version floor: enough modules to carry an image
 
 const state = {
-  text: '',
+  text: 'https://qixel.eu',  // the whole payload, scheme included
   minVersion: 1,
   pickedVersion: null,  // null = auto
   src: null,
@@ -305,18 +305,50 @@ function setText(text) {
     field.dataset.state = 'error';
     tile.dataset.invalid = '';
     state.minVersion = 0;  // pauses the pipeline until the text fits again
-    field.querySelector('use').setAttribute('href', 'img/icons.svg#warn');
+    fieldIcon();
     warn('text', 'payload too long', text.length);
     return;
   }
   if (field.dataset.state) {
     delete field.dataset.state;
     delete tile.dataset.invalid;
-    field.querySelector('use').setAttribute('href', 'img/icons.svg#link');
+    fieldIcon();
   }
   state.minVersion = min;
   syncRes();  // the version floor may have risen without changing the size
   invalidate('render');
+}
+
+// ---------- payload type: a muted scheme in front of the typed text ----------
+
+const KINDS = [
+  { prefix: '', icon: 'type', hint: 'Any text' },
+  { prefix: 'https://', icon: 'link', hint: 'qixel.eu' },
+  { prefix: 'tel:', icon: 'phone', hint: '+1 555 0100' },
+  { prefix: 'mailto:', icon: 'mail', hint: 'hello@qixel.eu' },
+  { prefix: 'geo:', icon: 'pin', hint: '47.5622,13.6493' },
+];
+let kind = 1, kindSeg;
+const kindOf = (s) => Math.max(0, KINDS.findLastIndex((k) => k.prefix && s.toLowerCase().startsWith(k.prefix)));
+
+function fieldIcon() {
+  $('field').querySelector('use').setAttribute('href', `img/icons.svg#${$('field').dataset.state ? 'warn' : KINDS[kind].icon}`);
+}
+
+function showKind(i) {
+  kind = i;
+  kindSeg.select(i, false);
+  $('prefix').textContent = KINDS[i].prefix;
+  $('text').placeholder = KINDS[i].hint;
+  fieldIcon();
+}
+
+/** Puts a whole payload in the field: its scheme picks the type, the rest is what you type. */
+function setPayload(s, apply = true) {
+  const i = kindOf(s);
+  showKind(i);
+  $('text').value = s.slice(KINDS[i].prefix.length);
+  if (apply) setText(s);
 }
 
 let resSync;
@@ -525,7 +557,10 @@ function history(dir) {
 
 function wire() {
   const text = $('text');
-  text.addEventListener('input', () => setText(text.value));
+  kindSeg = segmented($('kind'), (i) => { showKind(i); setText(KINDS[i].prefix + text.value); });
+  setPayload(state.text, false);
+  // a pasted link, tel: or mailto: switches the type itself
+  text.addEventListener('input', () => (kindOf(text.value) ? setPayload(text.value) : setText(KINDS[kind].prefix + text.value)));
   text.addEventListener('keydown', (e) => { if (e.key === 'Enter') { text.blur(); tabs.select(1); } });
 
   $('pick').addEventListener('click', () => $('file').click());
@@ -691,6 +726,7 @@ function pngCanvas(p, { comp, art, colors } = current()) {
 // ---------- pages: home carousel, editor, more ----------
 
 const HOME = 0, EDITOR = 1, MORE = 2;
+const TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches;  // phones start with the flat reel
 const PAGES = ['home', 'editor', 'more'], cards = [$('home'), $('card'), $('more')];
 const pageTabs = [...document.querySelectorAll('.page-tab')];
 
@@ -704,6 +740,9 @@ function setPage(i, quiet = false) {
   });
   if (i !== EDITOR) renderShows();
   play();
+  // #editor and #more link straight to their page; Home is the bare address
+  const hash = i === HOME ? '' : `#${PAGES[i]}`;
+  if (location.hash !== hash) window.history.replaceState(null, '', hash || location.pathname + location.search);
   log('ui', 'page', PAGES[i]);
   remember();
 }
@@ -719,6 +758,7 @@ function wirePages() {
     pageTabs[i].focus();
   });
   $('create').addEventListener('click', () => setPage(EDITOR));
+  addEventListener('hashchange', () => { const i = PAGES.indexOf(location.hash.slice(1)); if (i >= 0 && i !== state.page) setPage(i); });
   $('slideEdit').addEventListener('click', () => editLook(shown));
   $('aboutTile').addEventListener('click', () => { if (about) openBox(() => about); });
   new ResizeObserver(paintShows).observe($('aboutTile'));
@@ -735,7 +775,7 @@ function renderShows() {
     if (state.minVersion) engine.setText(state.text);
     invalidate('frame');
     slides = items.slice(0, LOOKS.length);
-    showReel = reel($('reel'), $('reelAnchor'), slides, { onCenter: caption, onPick: (i) => openBox(() => slides[i]) });
+    showReel = reel($('reel'), $('reelAnchor'), slides, { onCenter: caption, onFlat: (fps) => log('showcase', 'flat reel', { fps }), share: 0.62, y: 0.42, flat: TOUCH });
     play();
     about = { ...items[LOOKS.length], canvas: $('aboutTile').appendChild(Object.assign(document.createElement('canvas'), { className: 'smooth' })) };
     about.canvas.dataset.on = '';
@@ -766,6 +806,7 @@ function caption(i) {
   const fill = () => {
     $('slideTitle').textContent = LOOKS[i].title;
     $('slideMeta').textContent = LOOKS[i].meta;
+    $('slideIcon').setAttribute('href', `img/icons.svg#${LOOKS[i].icon}`);
   };
   shown = i;
   $('slideCount').textContent = `${two(i + 1)} / ${two(LOOKS.length)}`;
@@ -794,8 +835,7 @@ function editLook(i) {
   $('pick').dataset.filled = '';
   for (const k of ['contrast', 'bright']) { $(k).value = state[k]; $(k).dispatchEvent(new Event('input')); }
   $('invert').checked = state.invert;
-  $('text').value = look.text;
-  setText(look.text);
+  setPayload(look.text);
   log('showcase', 'edit', look.title);
   setPage(EDITOR);
   setSource(look.img, 'example');
@@ -830,7 +870,7 @@ function restore(s) {
   }
   Object.assign(state.design, s.design);
   if (!s.image) { state.file = null; state.name = 'demo'; }  // the image did not fit the storage
-  if (typeof s.text === 'string') $('text').value = s.text;
+  if (typeof s.text === 'string') state.text = s.text;
   $('contrast').value = state.contrast;
   $('bright').value = state.bright;
   $('invert').checked = state.invert;
@@ -844,7 +884,7 @@ function restore(s) {
 // ---------- boot ----------
 
 // debug hooks next to qixel.logs(): inspect state, force a pipeline pass
-Object.assign(window.qixel, { state, flush: () => { flush(); return state.n; }, design: (patch) => { Object.assign(state.design, patch); invalidate('art'); flush(); return comp; }, png: (p = 2, show) => (flush(), pngCanvas(p, show == null ? current() : [...slides, about][show])) });
+Object.assign(window.qixel, { state, flush: () => { flush(); return state.n; }, design: (patch) => { Object.assign(state.design, patch); invalidate('art'); flush(); return comp; }, flatReel: () => showReel?.flat(), png: (p = 2, show) => (flush(), pngCanvas(p, show == null ? current() : [...slides, about][show])) });
 Object.defineProperties(window.qixel, { engine: { get: () => engine }, mask: { get: () => mask } });
 
 function bootStep(k, s) {
@@ -858,6 +898,8 @@ async function boot() {
   const t = timer('boot', 'ready');
   const saved = load();
   if (saved) restore(saved);
+  const linked = PAGES.indexOf(location.hash.slice(1));
+  if (linked >= 0) state.page = linked;
   wire();
   setPage(state.page, true);
   tabs.select(state.step, false);
@@ -875,7 +917,7 @@ async function boot() {
   mask = new Mask(engine.maskRes);
   state.ready = true;
   if (state.page !== EDITOR) renderShows();
-  setText($('text').value);
+  setText(state.text);
   const keep = saved && { image: saved.image, view: saved.view, mask: saved.mask };
   await setSource(saved?.image ?? 'img/demo.svg', saved?.image ? 'saved' : 'demo', keep);
   state.booted = true;

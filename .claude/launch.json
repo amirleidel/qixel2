@@ -4,7 +4,10 @@
     {
       "name": "qixel",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "2323", "--directory", "docs"],
+      "runtimeArgs": [
+        "tools/serve.py",
+        "2323"
+      ],
       "port": 2323
     }
   ]

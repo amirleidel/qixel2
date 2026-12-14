@@ -443,6 +443,9 @@ button { cursor: pointer; }
   letter-spacing: -.01em;
 }
 .field input::placeholder { color: var(--text-3); }
+/* muted scheme in front of the typed part of the payload */
+.field__prefix { margin-right: -12px; color: var(--text-3); font-size: 16px; letter-spacing: -.01em; white-space: nowrap; }
+.field__prefix:empty { display: none; }
 .field[data-state="error"] { color: var(--danger); box-shadow: inset 0 0 0 1px rgb(255 111 125 / .6), 0 0 0 4px rgb(255 111 125 / .12); animation: shake 380ms var(--ease); }
 
 @keyframes shake {
@@ -814,11 +817,17 @@ button { cursor: pointer; }
   overflow: hidden;
   background: var(--paper);
   box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 34px 60px -26px rgb(0 0 0 / .9), 0 12px 24px -14px rgb(0 0 0 / .6);
-  -webkit-box-reflect: below 14px linear-gradient(transparent 66%, rgb(0 0 0 / .18));
-  cursor: zoom-in;
+  cursor: grab;
   will-change: transform, opacity;
 }
 .reel__item canvas { display: block; width: 100%; height: 100%; }
+.reel[data-drag], .reel[data-drag] .reel__item { cursor: grabbing; }
+/* the 3D reel reflects on the floor; the flat strip for devices that cannot keep up has no reflection or glare
+   (and on touch phones no edge mask either) */
+@media (hover: none) and (pointer: coarse) { .reel[data-flat] { -webkit-mask: none; mask: none; } }
+.reel:not([data-flat]) .reel__item { -webkit-box-reflect: below 14px linear-gradient(transparent 66%, rgb(0 0 0 / .18)); }
+.reel[data-flat] .reel__item { box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 18px 32px -18px rgb(0 0 0 / .8); }
+.reel[data-flat] .reel__item::after { display: none; }
 /* a soft light band sweeps across each design as it passes the front */
 .reel__item::after {
   content: "";

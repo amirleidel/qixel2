@@ -43,14 +43,18 @@ body:not([data-page="editor"]) .tabs { display: none; }
 /* ---------- Home: hero and showcase carousel ---------- */
 
 .lede { margin: -14px 0 0; font-size: 18px; color: var(--text-2); }
-.slide { margin-top: 18px; }
-.slide__text { display: grid; gap: 4px; min-width: 0; }
-.slide__title { display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
-.slide__edit { width: 32px; height: 32px; }
-.slide__edit .icon { width: 16px; height: 16px; }
+/* the name of the design in front, centred under the reel; only the edit button takes the pointer */
+.slide__text { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.slide__icon { flex: none; width: 46px; height: 46px; color: var(--text-1); stroke-width: 1.3; opacity: .9; }
+.slide__words { display: grid; gap: 4px; }
+.slide__text:has(#slideTitle:empty) { visibility: hidden; }  /* until the reel names its first design */
+.slide__title { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 500; letter-spacing: -.015em; }
+.slide__text .meta { font-size: 14px; }
+.slide__edit { --size: 30px; border-radius: 9px; pointer-events: auto; }
+.slide__edit .icon { width: 15px; height: 15px; }
 
 /* Home: the reel spans the card, turns around the stage's centre and fades out under the text */
-.stage--reel { aspect-ratio: 1; }
+.stage--reel { aspect-ratio: 1; position: relative; z-index: 1; display: grid; align-content: end; pointer-events: none; }
 #home .panel { position: relative; z-index: 1; pointer-events: none; }
 #home .panel :is(button, a) { pointer-events: auto; }
 .tile--show { cursor: zoom-in; overflow: hidden; }
@@ -63,8 +67,12 @@ body:not([data-page="editor"]) .tabs { display: none; }
 .about p { margin: 0; color: var(--text-2); }
 .credits { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; margin: 8px 0 0; }
 .credits dt { padding-top: 2px; }
-.credits dd { margin: 0; }
+.credits dd { min-width: 0; margin: 0; }
 .credits dd span { display: block; font-size: 13px; color: var(--text-3); }
+.credits a { display: flex; align-items: center; gap: 5px; max-width: 100%; margin: 2px 0 1px; font-size: 13px; color: #8cc2ff; text-decoration: none; }
+.credits a:hover { color: #b5d8ff; text-decoration: underline; text-underline-offset: 3px; }
+.credits a .icon { flex: none; width: 14px; height: 14px; }
+.credits a b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
 a.orb { text-decoration: none; }
 
 .stage { width: var(--stage); }
