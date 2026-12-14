@@ -10,10 +10,14 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
-/** Export sizes for a w x h module design, largest first: p whole pixels per subpixel. */
+/**
+ * Export sizes for a w x h module design, largest first: p whole pixels per subpixel.
+ * p >= 2: at one pixel per subpixel, large codes stop scanning once printed or blurred.
+ */
 export function pngSizes(comp) {
   const long = 3 * Math.max(comp.w, comp.h);
-  const ps = [...new Set(PNG_TARGETS.map((t) => Math.max(1, Math.round(t / long))))];
+  // the largest size reaches the first target, so big codes keep a print-size option
+  const ps = [...new Set(PNG_TARGETS.map((t, i) => Math.max(2, (i ? Math.round : Math.ceil)(t / long))))];
   return ps.map((p) => ({ p, w: comp.w * 3 * p, h: comp.h * 3 * p }));
 }
 

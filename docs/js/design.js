@@ -7,6 +7,14 @@ export const EYES = ['square', 'rounded', 'circle', 'leaf', 'drop', 'almond'];
 
 const QZ = 4;   // quiet zone without a frame
 const GAP = 2;  // paper between code and frame
+export const FILLS = ['circle', 'hexagon', 'badge'];  // frames that can hold decorative modules
+
+// module sizes in subpixels (a module is 3): touching by default, gapped on request
+const SIZE = {
+  dot: { mod: 1.5, sub: 0.55 },
+  dotGap: { mod: 1.3, sub: 0.46 },
+  squareGap: { mod: 1.26, sub: 0.42 },  // half the side of the inset square
+};
 const K = 0.5523;  // cubic bezier handle for a quarter circle
 const TAU = Math.PI * 2;
 
@@ -100,7 +108,7 @@ export function eyeIcon(kind, part) {
 // ---------- layout ----------
 
 /**
- * Lays out a design around an n x n code. o: { frame, round, text, ring, center }.
+ * Lays out a design around an n x n code. o: { frame, round, fill, text, ring, center, dots, gaps }.
  * measure(text) gives the text width at size 1. Returns { n, w, h, x, y, parts, label }:
  * the canvas is w x h modules with the code at (x, y); parts and label are code-relative.
  * Every part is ink: { draw(pen), rule } or { draw, stroke, cap }.
@@ -109,14 +117,12 @@ export function compose(n, o, measure = (s) => s.length * 0.55) {
   const parts = [], a = -GAP, b = n + GAP, side = b - a, c = n / 2;
   const T = Math.max(1.2, n * 0.026), M = Math.max(2, n * 0.04);  // frame line, outer paper
   const R = o.round ? 2 + T : 0;
-  let box, label = null;
+  let box, label = null, inside = null;
   const band = Math.max(5, Math.round(side * 0.16));
+  const TEXT = 0.84;  // label size as a share of its band; long text shrinks to fit
   const text = (x, y, w, h) => {
-    const s = o.text ?? '';
-    let size = h * 0.42;
-    const room = w - h * 0.8, tw = measure(s) * size;
-    if (tw > room) size *= room / tw;
-    label = { x, y, w, h, size, text: s };
+    const s = o.text ?? '', room = w - h * 0.6, tw = measure(s);
+    label = { x, y, w, h, size: tw ? Math.min(h * TEXT, room / tw) : h * TEXT, text: s };
   };
 
   switch (o.frame) {
@@ -142,7 +148,7 @@ export function compose(n, o, measure = (s) => s.length * 0.55) {
       box = [a - T - M, a - T - M, b + T + M, b + T + M];
       if (o.frame === 'bubble') {
         const h = band * 0.8, top = b + T + 1.8, tip = 1.3;
-        const w = Math.min(side + 2 * T, Math.max(side * 0.45, measure(o.text ?? '') * h * 0.42 + h * 1.6));
+        const w = Math.min(side + 2 * T, Math.max(side * 0.45, measure(o.text ?? '') * h * TEXT + h * 1.2));
         parts.push({
           rule: 'nonzero',
           draw(p) {
@@ -158,6 +164,7 @@ export function compose(n, o, measure = (s) => s.length * 0.55) {
     case 'circle': {
       const r = (n * Math.SQRT2) / 2 + 1;
       parts.push({ rule: 'evenodd', draw(p) { dot(p, c, c, r + T); dot(p, c, c, r); } });
+      inside = (x, y) => Math.hypot(x - c, y - c) <= r - 1;
       box = [c - r - T - M, c - r - T - M, c + r + T + M, c + r + T + M];
       break;
     }
@@ -166,6 +173,8 @@ export function compose(n, o, measure = (s) => s.length * 0.55) {
       const ri = (side / 2) * (1 + 1 / Math.sqrt(3)), ro = ri + (2 * T) / Math.sqrt(3);
       const hex = (r) => [0, 1, 2, 3, 4, 5].map((i) => [c + r * Math.cos((i * Math.PI) / 3), c + r * Math.sin((i * Math.PI) / 3)]);
       parts.push({ rule: 'evenodd', draw(p) { rpoly(p, hex(ro), R); rpoly(p, hex(ri), Math.max(0, R - T)); } });
+      const ap = (ri * Math.sqrt(3)) / 2 - 1;  // apothem, one module in from the line
+      inside = (x, y) => Math.abs(y - c) <= ap && (Math.sqrt(3) * Math.abs(x - c) + Math.abs(y - c)) / 2 <= ap;
       const hy = (ro * Math.sqrt(3)) / 2;
       box = [c - ro - M, c - hy - M, c + ro + M, c + hy + M];
       break;
@@ -188,6 +197,7 @@ export function compose(n, o, measure = (s) => s.length * 0.55) {
     case 'badge': {
       const r = (n * Math.SQRT2) / 2 + 1.2, pad = 2 + T, w = 2 * (r + pad), y0 = c - r - pad;
       parts.push({ rule: 'evenodd', draw(p) { rrect(p, c - w / 2, y0, w, w + band - pad, o.round ? 4 : 0); dot(p, c, c, r); } });
+      inside = (x, y) => Math.hypot(x - c, y - c) <= r - 1;
       text(c - w / 2, c + r, w, band);
       box = [c - w / 2 - M, y0 - M, c + w / 2 + M, y0 + w + band - pad + M];
       break;
@@ -196,6 +206,10 @@ export function compose(n, o, measure = (s) => s.length * 0.55) {
       box = [-QZ, -QZ, n + QZ, n + QZ];
   }
   parts.push({ rule: 'evenodd', draw: (p) => eyes(p, n, o.ring, o.center, o.dots) });
+  if (o.fill && inside) {
+    const cells = deco(n, inside);
+    parts.push({ rule: 'nonzero', draw: (p) => drawModules(p, cells, o.dots, o.gaps) });
+  }
 
   // whole modules around a centred code, so exports land the code on the pixel grid
   const sx = Math.ceil(Math.max(-box[0], box[2] - n)), top = Math.ceil(-box[1]), bottom = Math.ceil(box[3] - n);
@@ -204,15 +218,52 @@ export function compose(n, o, measure = (s) => s.length * 0.55) {
 
 // ---------- code modules ----------
 
+/** Cheap stable hash of a module position to [0, 1). */
+function rnd(x, y) {
+  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * Decorative modules around the code: [x, y] cells (module units, code-relative) whose
+ * centre is inside the frame. Dark at the density of QR data, so they read as more code;
+ * the finders keep two clear modules around them so scanners still find them.
+ */
+function deco(n, inside) {
+  const out = [], e = Math.ceil(n * 0.32) + 5;
+  const C = 2;  // clear modules around each finder
+  const near = (v, lo) => v >= lo - C && v <= lo + 6 + C;
+  const nearEye = (x, y) => (near(x, 0) && (near(y, 0) || near(y, n - 7))) || (near(x, n - 7) && near(y, 0));
+  for (let y = -e; y < n + e; y++)
+    for (let x = -e; x < n + e; x++) {
+      if (x >= 0 && x < n && y >= 0 && y < n) continue;
+      if (nearEye(x, y) || !inside(x + 0.5, y + 0.5) || rnd(x, y) >= 0.48) continue;
+      out.push([x, y]);
+    }
+  return out;
+}
+
+/** Whole modules in the current pixel style, module units. */
+function drawModules(p, cells, dots, gaps) {
+  if (dots) {
+    const r = (gaps ? SIZE.dotGap : SIZE.dot).mod / 3;
+    for (const [x, y] of cells) dot(p, x + 0.5, y + 0.5, r);
+    return;
+  }
+  const h = gaps ? SIZE.squareGap.mod / 3 : 0.5;
+  for (const [x, y] of cells) p.rect(x + 0.5 - h, y + 0.5 - h, 2 * h, 2 * h);
+}
+
 /**
  * Draws the code's dark subpixels into pen p, in subpixel units, finders left out.
- * bits: S x S, 1 = dark; free: N x N halftoned modules. Squares merge into row runs;
- * dots are one per plain module and a third of that per halftone subpixel.
+ * bits: S x S, 1 = dark; free: N x N halftoned modules. Touching squares merge into row
+ * runs; otherwise each plain module is one shape and each halftone subpixel a third of it.
  */
-export function drawCode(p, n, bits, free, dots) {
+export function drawCode(p, n, bits, free, dots, gaps = false) {
   const s = n * 3;
   const eye = (mx, my) => (mx < 7 && (my < 7 || my >= n - 7)) || (mx >= n - 7 && my < 7);
-  if (!dots) {
+  if (!dots && !gaps) {
     for (let y = 0; y < s; y++) {
       const my = (y / 3) | 0;
       for (let x = 0; x < s;) {
@@ -224,16 +275,18 @@ export function drawCode(p, n, bits, free, dots) {
     }
     return;
   }
+  const z = dots ? (gaps ? SIZE.dotGap : SIZE.dot) : SIZE.squareGap;
+  const mark = dots ? (cx, cy, r) => dot(p, cx, cy, r) : (cx, cy, r) => p.rect(cx - r, cy - r, 2 * r, 2 * r);
   for (let my = 0; my < n; my++)
     for (let mx = 0; mx < n; mx++) {
       if (eye(mx, my)) continue;
       const x = mx * 3, y = my * 3;
       if (!free[my * n + mx]) {
-        if (bits[(y + 1) * s + x + 1]) dot(p, x + 1.5, y + 1.5, 1.4);
+        if (bits[(y + 1) * s + x + 1]) mark(x + 1.5, y + 1.5, z.mod);
         continue;
       }
       for (let j = 0; j < 3; j++)
-        for (let i = 0; i < 3; i++) if (bits[(y + j) * s + x + i]) dot(p, x + i + 0.5, y + j + 0.5, 0.55);
+        for (let i = 0; i < 3; i++) if (bits[(y + j) * s + x + i]) mark(x + i + 0.5, y + j + 0.5, z.sub);
     }
 }
 
@@ -277,7 +330,7 @@ export function paint(g, comp, code, k, ox, oy, { ink, paper }, bg = true) {
 const esc = (s) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 /** The whole design as an SVG document, in subpixel units. */
-export function toSvg(comp, code, { ink, paper }, dots) {
+export function toSvg(comp, code, { ink, paper }, crisp) {
   const W = comp.w * 3, H = comp.h * 3;
   const parts = comp.parts.map((part) => {
     const p = new SvgPen();
@@ -292,7 +345,7 @@ export function toSvg(comp, code, { ink, paper }, dots) {
     : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W * 4}" height="${H * 4}">`
     + `<rect width="${W}" height="${H}" fill="${paper}"/>`
-    + `<path d="${code}" fill="${ink}" transform="translate(${comp.x * 3} ${comp.y * 3})"${dots ? '' : ' shape-rendering="crispEdges"'}/>`
+    + `<path d="${code}" fill="${ink}" transform="translate(${comp.x * 3} ${comp.y * 3})"${crisp ? ' shape-rendering="crispEdges"' : ''}/>`
     + `<g transform="scale(3) translate(${comp.x} ${comp.y})">${parts}${label}</g></svg>`;
 }
 

@@ -107,6 +107,7 @@
           <label class="slider"><svg class="icon"><use href="img/icons.svg#grid"/></svg><input type="range" id="res" min="1" max="40" value="8" aria-label="Resolution"><span class="num"></span></label>
           <label class="slider slider--zero"><svg class="icon"><use href="img/icons.svg#contrast"/></svg><input type="range" id="contrast" min="-100" max="100" value="0" aria-label="Contrast"><span class="num"></span></label>
           <label class="slider slider--zero"><svg class="icon"><use href="img/icons.svg#sun"/></svg><input type="range" id="bright" min="-100" max="100" value="0" aria-label="Brightness"><span class="num"></span></label>
+          <label class="check"><input type="checkbox" id="invert"><span class="check__box"><svg class="icon"><use href="img/icons.svg#check"/></svg></span>Invert</label>
         </section>
 
         <section class="pane" id="pane-4" role="tabpanel" aria-labelledby="tab-4" hidden>
@@ -119,13 +120,17 @@
           </div>
           <div class="sub" data-sub>
             <div class="opts" id="frames" role="group" aria-label="Frame"></div>
-            <label class="check"><input type="checkbox" id="round"><span class="check__box"><svg class="icon"><use href="img/icons.svg#check"/></svg></span>Rounded</label>
+            <div class="row checks">
+              <label class="check"><input type="checkbox" id="round"><span class="check__box"><svg class="icon"><use href="img/icons.svg#check"/></svg></span>Rounded</label>
+              <label class="check"><input type="checkbox" id="fill"><span class="check__box"><svg class="icon"><use href="img/icons.svg#check"/></svg></span>Fill</label>
+            </div>
           </div>
           <div class="sub" data-sub hidden>
             <div class="opts" id="pixels" role="group" aria-label="Pixels">
               <button class="opt" aria-label="Squares"><svg class="icon"><use href="img/icons.svg#px-square"/></svg></button>
               <button class="opt" aria-label="Dots"><svg class="icon"><use href="img/icons.svg#px-dot"/></svg></button>
             </div>
+            <label class="check"><input type="checkbox" id="gaps"><span class="check__box"><svg class="icon"><use href="img/icons.svg#check"/></svg></span>Gaps</label>
           </div>
           <div class="sub" data-sub hidden>
             <div class="opts opts--6" id="rings" role="group" aria-label="Eye frame"></div>

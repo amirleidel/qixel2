@@ -33,7 +33,7 @@
   .type-scale > div { display: grid; grid-template-columns: 120px 1fr; align-items: baseline; gap: 16px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
   .designs { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
-  .designs canvas { width: 100%; aspect-ratio: 1; border-radius: var(--r-md); background: #f3f1ec; cursor: zoom-in; }
+  .designs canvas { width: 100%; aspect-ratio: 1; border-radius: var(--r-md); cursor: zoom-in; }
   @media (max-width: 860px) {
     .ds-hero, .two { grid-template-columns: 1fr; }
     .ds-card { min-height: 440px; padding: 28px; }
@@ -176,7 +176,11 @@
           <button class="seg__btn" aria-pressed="false">Eyes</button>
         </div>
         <div class="opts" id="frames"></div>
-        <label class="check"><input type="checkbox" checked><span class="check__box"><svg class="icon"><use href="img/icons.svg#check"/></svg></span>Rounded</label>
+        <div class="row checks">
+          <label class="check"><input type="checkbox" checked><span class="check__box"><svg class="icon"><use href="img/icons.svg#check"/></svg></span>Rounded</label>
+          <label class="check"><input type="checkbox"><span class="check__box"><svg class="icon"><use href="img/icons.svg#check"/></svg></span>Fill</label>
+          <label class="check" data-off><input type="checkbox"><span class="check__box"><svg class="icon"><use href="img/icons.svg#check"/></svg></span>Off</label>
+        </div>
         <div class="opts opts--6" id="rings"></div>
         <div class="opts opts--6" id="centers"></div>
       </div>
@@ -291,19 +295,20 @@
   // design gallery: the app's renderer on the same code
   const d = engine.colorize(n, 0xff000000, 0xffffffff).data, bits = new Uint8Array(s * s);
   for (let i = 0; i < bits.length; i++) bits[i] = d[i * 4] === 0;
-  const free = engine.freeModules(n).slice(), colors = { ink: '#101418', paper: '#f3f1ec' };
+  const free = engine.freeModules(n).slice(), INK = '#101418', PAPER = '#f3f1ec';
+  // invert swaps ink and paper; the app also feeds the engine an inverted image, skipped here
   const looks = [
     { frame: 'badge', round: true, text: 'Scan me', dots: true, ring: 'leaf', center: 'circle' },
     { frame: 'bottom', round: true, text: 'qixel.eu', dots: false, ring: 'rounded', center: 'rounded' },
-    { frame: 'hexagon', round: true, dots: true, ring: 'almond', center: 'almond' },
-    { frame: 'corners', round: false, dots: false, ring: 'drop', center: 'square' },
+    { frame: 'circle', fill: true, dots: true, gaps: true, ring: 'circle', center: 'circle' },
+    { frame: 'hexagon', round: true, fill: true, dots: false, gaps: true, ring: 'square', center: 'square', invert: true },
   ];
   const draw = (c, look, k) => {
     const comp = compose(n, look), art = new Path2D();
-    drawCode(art, n, bits, free, look.dots);
+    drawCode(art, n, bits, free, look.dots, look.gaps);
     c.width = comp.w * k;
     c.height = comp.h * k;
-    paint(c.getContext('2d'), comp, art, k, 0, 0, colors);
+    paint(c.getContext('2d'), comp, art, k, 0, 0, look.invert ? { ink: PAPER, paper: INK } : { ink: INK, paper: PAPER });
     return comp;
   };
   const box = $('lightbox'), boxCanvas = box.querySelector('canvas');

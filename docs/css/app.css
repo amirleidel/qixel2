@@ -1,7 +1,8 @@
 /* App layout: card with stage + step panel, tabs below. Mobile stacks and pins the tabs. */
 
+/* scrolls with the page, so it never floats over the card */
 .top {
-  position: fixed;
+  position: absolute;
   inset: 0 0 auto;
   z-index: 3;
   display: flex;
@@ -69,7 +70,7 @@ body[data-step="1"] .tile__hints { opacity: 1; transform: none; }
   border-radius: 8px;
   background: none;
   color: transparent;
-  caret-color: #f3f1ec;
+  caret-color: var(--paper);
   font-family: var(--font);
   font-weight: 600;
   text-align: center;
@@ -77,9 +78,9 @@ body[data-step="1"] .tile__hints { opacity: 1; transform: none; }
   cursor: text;
   transition: box-shadow var(--t-fast);
 }
-.tile__label::selection { color: transparent; background: rgb(243 241 236 / .3); }
+.tile__label::selection { color: transparent; background: color-mix(in srgb, var(--paper) 30%, transparent); }
 body[data-step="4"] .tile__label:not([hidden]) { display: block; }
-.tile__label:hover, .tile__label:focus { box-shadow: inset 0 0 0 1.5px rgb(243 241 236 / .5); }
+.tile__label:hover, .tile__label:focus { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--paper) 50%, transparent); }
 
 .tile[data-drop]::after {
   content: "";
@@ -154,6 +155,15 @@ body[data-step="4"] .tile__label:not([hidden]) { display: block; }
 .foot > :last-child { text-align: right; }
 
 .noscript { position: fixed; inset: auto 0 24px; text-align: center; color: var(--text-2); }
+
+/* short desktop screens: tighter panel so the tallest pane still fits */
+@media (min-width: 921px) and (max-height: 760px) {
+  .panes { margin: 16px 0 12px; }
+  .pane { gap: 16px; }
+  .pane .display { font-size: 40px; margin-bottom: 4px; }
+  .opts { gap: 6px; }
+  .sub { gap: 12px; }
+}
 
 /* ---------- Mobile ---------- */
 

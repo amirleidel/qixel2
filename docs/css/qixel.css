@@ -205,16 +205,28 @@ button { cursor: pointer; }
   border-radius: 50%;
   color: #fff;
   background:
-    radial-gradient(circle at 56% 60%, #0b1d27 0 40%, rgb(11 29 39 / .82) 52%, rgb(11 29 39 / 0) 76%),
-    radial-gradient(circle at 30% 26%, color-mix(in oklab, var(--c) 70%, white), var(--c) 46%, color-mix(in oklab, var(--c) 45%, #0b1d27) 100%);
+    radial-gradient(circle at 53% 56%, #0b1d27 0 46%, rgb(11 29 39 / .85) 56%, rgb(11 29 39 / 0) 72%),
+    radial-gradient(circle at 32% 28%, color-mix(in oklab, var(--c) 60%, white), var(--c) 44%, color-mix(in oklab, var(--c) 30%, #0b1d27) 92%);
+  /* lit from the top left: a thin rim there, a core shadow on the opposite side, a contact shadow below */
   box-shadow:
-    0 0 0 1px rgb(255 255 255 / .07),
-    0 0 26px -6px color-mix(in oklab, var(--c) 55%, transparent),
-    0 14px 30px -12px rgb(0 0 0 / .7);
+    inset 1px 1.5px 1px -.5px rgb(255 255 255 / .38),
+    inset -3px -4px 8px -2px rgb(0 0 0 / .55),
+    0 0 0 1px rgb(255 255 255 / .05),
+    0 0 14px -6px color-mix(in oklab, var(--c) 45%, transparent),
+    4px 10px 18px -8px rgb(0 0 0 / .75);
   transition: transform var(--t) var(--spring), box-shadow var(--t) var(--ease), filter var(--t) var(--ease);
 }
 .orb .icon { width: 26px; height: 26px; transition: transform var(--t) var(--spring); }
-.orb:hover { transform: scale(1.05); filter: brightness(1.12); box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 0 36px -4px color-mix(in oklab, var(--c) 70%, transparent), 0 14px 30px -12px rgb(0 0 0 / .7); }
+.orb:hover {
+  transform: scale(1.05);
+  filter: brightness(1.1);
+  box-shadow:
+    inset 1px 1.5px 1px -.5px rgb(255 255 255 / .45),
+    inset -3px -4px 8px -2px rgb(0 0 0 / .55),
+    0 0 0 1px rgb(255 255 255 / .07),
+    0 0 20px -6px color-mix(in oklab, var(--c) 60%, transparent),
+    5px 13px 22px -9px rgb(0 0 0 / .75);
+}
 .orb:hover .icon { transform: translateX(1px); }
 .orb:active { transform: scale(.95); }
 .orb--teal { --c: var(--teal); }
@@ -401,6 +413,8 @@ button { cursor: pointer; }
 .check input:checked + .check__box { background: rgb(255 255 255 / .16); }
 .check input:checked + .check__box .icon { opacity: 1; transform: none; }
 .check input:focus-visible + .check__box { outline: 2px solid rgb(255 255 255 / .55); outline-offset: 3px; }
+.check[data-off] { opacity: .3; pointer-events: none; }
+.checks { gap: 28px; }
 
 /* ---------- Field ---------- */
 
@@ -493,6 +507,7 @@ button { cursor: pointer; }
 
 .slider input {
   --p: 50%;
+  --thumb-shadow: inset .5px 1px .5px rgb(255 255 255 / .4), inset -1.5px -2px 4px -1px rgb(0 0 0 / .5), 0 0 0 1px rgb(255 255 255 / .06), 0 0 8px -3px rgb(200 212 220 / .4), 2px 4px 7px -2px rgb(0 0 0 / .6);
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
@@ -521,8 +536,8 @@ button { cursor: pointer; }
   height: 22px;
   margin-top: -9px;
   border-radius: 50%;
-  background: radial-gradient(circle at 56% 60%, #0b1d27 0 34%, rgb(11 29 39 / 0) 70%), radial-gradient(circle at 30% 26%, #fff, var(--silver) 50%, #5d6c75);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 0 16px -2px rgb(200 212 220 / .5), 0 4px 10px rgb(0 0 0 / .5);
+  background: radial-gradient(circle at 54% 57%, #0b1d27 0 38%, rgb(11 29 39 / 0) 68%), radial-gradient(circle at 32% 28%, #f4f7f9, var(--silver) 46%, #4c5a62);
+  box-shadow: var(--thumb-shadow);
   transition: transform var(--t) var(--spring);
 }
 .slider input::-moz-range-thumb {
@@ -530,12 +545,12 @@ button { cursor: pointer; }
   height: 22px;
   border: 0;
   border-radius: 50%;
-  background: radial-gradient(circle at 56% 60%, #0b1d27 0 34%, rgb(11 29 39 / 0) 70%), radial-gradient(circle at 30% 26%, #fff, var(--silver) 50%, #5d6c75);
-  box-shadow: 0 0 16px -2px rgb(200 212 220 / .5);
+  background: radial-gradient(circle at 54% 57%, #0b1d27 0 38%, rgb(11 29 39 / 0) 68%), radial-gradient(circle at 32% 28%, #f4f7f9, var(--silver) 46%, #4c5a62);
+  box-shadow: var(--thumb-shadow);
 }
 .slider input:active::-webkit-slider-thumb { transform: scale(1.2); }
 .slider input:focus-visible { outline: 0; }
-.slider input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgb(255 255 255 / .2), 0 0 16px -2px rgb(200 212 220 / .5); }
+.slider input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgb(255 255 255 / .2), var(--thumb-shadow); }
 
 /* ---------- Picker wheel ---------- */
 

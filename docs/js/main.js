@@ -4,11 +4,11 @@ import { loadEngine } from './engine.js';
 import { loadSource, drawSource, placement, Mask } from './frame.js';
 import { savePng, saveSvg, pngSizes } from './export.js';
 import { segmented, slider, lit, picker, choice } from './ui.js';
-import { compose, drawCode, paint, toSvg, SvgPen, FRAMES, EYES, FONT, frameIcon, eyeIcon } from './design.js';
+import { compose, drawCode, paint, toSvg, SvgPen, FRAMES, FILLS, EYES, FONT, frameIcon, eyeIcon } from './design.js';
 
 const $ = (id) => document.getElementById(id);
 const AUTO_RES = 10;  // default version floor: enough modules to carry an image
-const COLORS = { ink: '#101418', paper: '#f3f1ec' };
+const INK = '#101418', PAPER = '#f3f1ec';
 
 const state = {
   text: '',
@@ -18,7 +18,8 @@ const state = {
   view: { x: 0.5, y: 0.5, zoom: 1 },
   contrast: 0,
   bright: 0,
-  design: { frame: 'none', round: false, text: 'Scan me', dots: false, ring: 'square', center: 'square' },
+  invert: false,  // light code on dark; the image is fed inverted so it still reads positive
+  design: { frame: 'none', round: false, fill: false, text: 'Scan me', dots: false, gaps: false, ring: 'square', center: 'square' },
   step: 0,
   tool: 0,  // BRUSH, BUCKET or ERASE
   svg: false,
@@ -31,6 +32,7 @@ const state = {
 
 const BRUSH = 0, BUCKET = 1, ERASE = 2;
 const place = () => placement(state.src, state.view);
+const colors = () => (state.invert ? { ink: PAPER, paper: INK } : { ink: INK, paper: PAPER });
 const version = () => Math.max(state.minVersion, state.pickedVersion ?? AUTO_RES);
 const packColor = (hex) => {
   const v = parseInt(hex.slice(1), 16);
@@ -75,12 +77,15 @@ function flush() {
   if (dirty.has('frame')) {
     frame.width = frame.height = s;
     drawSource(frameG, s, state.src, state.view);
-    engine.setFrame(frameG.getImageData(0, 0, s, s).data);
+    const px = frameG.getImageData(0, 0, s, s).data;
+    if (state.invert) for (let i = 0; i < px.length; i += 4) { px[i] = 255 - px[i]; px[i + 1] = 255 - px[i + 1]; px[i + 2] = 255 - px[i + 2]; }
+    engine.setFrame(px);
     dirty.add('prepare');
     dirty.add('mask');  // the mask is anchored to the image, so it moves with the view
   }
   if (dirty.has('prepare')) {
-    engine.prepare(n, 2 ** (state.contrast / 100 * 1.3), 2 ** (-state.bright / 100 * 1.2));
+    const bright = state.invert ? -state.bright : state.bright;  // brighter still looks brighter once inverted
+    engine.prepare(n, 2 ** (state.contrast / 100 * 1.3), 2 ** (-bright / 100 * 1.2));
     dirty.add('render');
   }
   if (dirty.has('mask')) {
@@ -101,7 +106,7 @@ function flush() {
   }
   if (dirty.has('art')) {
     art = new Path2D();
-    drawCode(art, n, bits, free, state.design.dots);
+    drawCode(art, n, bits, free, state.design.dots, state.design.gaps);
     dirty.add('show');
   }
   if (n !== state.n) {
@@ -132,7 +137,9 @@ function show() {
   if (out.width !== px) out.width = out.height = px;
   const k = px / Math.max(comp.w, comp.h), ox = (px - comp.w * k) / 2, oy = (px - comp.h * k) / 2;
   outG.clearRect(0, 0, px, px);
-  paint(outG, comp, art, k, ox, oy, COLORS, false);
+  const c = colors();
+  tile.style.setProperty('--paper', c.paper);
+  paint(outG, comp, art, k, ox, oy, c, false);
   // the code element (overlay, veil, pointer area) sits exactly on the code
   const pc = (v) => `${(v / px) * 100}%`;
   Object.assign(code.style, { left: pc(ox + comp.x * k), top: pc(oy + comp.y * k), width: pc(state.n * k) });
@@ -157,7 +164,7 @@ function openBox() {
   const p = Math.max(1, Math.floor(fit)), w = comp.w * 3 * p, h = comp.h * 3 * p;
   boxCanvas.width = w;
   boxCanvas.height = h;
-  paint(boxCanvas.getContext('2d'), comp, art, 3 * p, 0, 0, COLORS);
+  paint(boxCanvas.getContext('2d'), comp, art, 3 * p, 0, 0, colors());
   // whole device pixels for size and position
   Object.assign(boxCanvas.style, {
     width: `${w / dpr}px`, height: `${h / dpr}px`,
@@ -259,7 +266,7 @@ function reveal() {
   veil.width = veil.height = s;
   const g = veil.getContext('2d'), img = g.createImageData(s, s), d = img.data;
   const noise = new Float32Array(s * s).map(() => Math.random());
-  new Uint32Array(d.buffer).fill(packColor(COLORS.paper));
+  new Uint32Array(d.buffer).fill(packColor(colors().paper));
   const t0 = performance.now(), dur = 900;
   const step = (now) => {
     const t = Math.min(1, (now - t0) / dur), e = 1 - (1 - t) ** 3;
@@ -530,6 +537,7 @@ function wire() {
   slider($('bright'), (v) => (v > 0 ? `+${v}` : v));
   $('contrast').addEventListener('input', (e) => { state.contrast = +e.target.value; invalidate('prepare'); });
   $('bright').addEventListener('input', (e) => { state.bright = +e.target.value; invalidate('prepare'); });
+  $('invert').addEventListener('change', (e) => { state.invert = e.target.checked; invalidate('frame'); });
 
   wireDesign();
 
@@ -567,11 +575,18 @@ function wireDesign() {
   const icons = () => FRAMES.forEach((f, i) => { frames.children[i].innerHTML = frameIcon(f, d.round); });
   frames.innerHTML = FRAMES.map((f) => `<button class="opt" aria-label="${f}"></button>`).join('');
   icons();
-  choice(frames, FRAMES.indexOf(d.frame), (i) => set({ frame: FRAMES[i] }));
   $('round').checked = d.round;
   $('round').addEventListener('change', (e) => { set({ round: e.target.checked }); icons(); });
+  // decorative fill only exists for frames with room around the code
+  const fill = $('fill'), fillable = () => { fill.closest('.check').toggleAttribute('data-off', !FILLS.includes(d.frame)); };
+  fill.checked = d.fill;
+  fill.addEventListener('change', () => set({ fill: fill.checked }));
+  choice(frames, FRAMES.indexOf(d.frame), (i) => { set({ frame: FRAMES[i] }); fillable(); });
+  fillable();
 
   choice($('pixels'), +d.dots, (i) => set({ dots: i === 1 }, 'art'));
+  $('gaps').checked = d.gaps;
+  $('gaps').addEventListener('change', (e) => set({ gaps: e.target.checked }, 'art'));
 
   $('rings').innerHTML = EYES.map((k) => `<button class="opt opt--sm" aria-label="${k} eye">${eyeIcon(k, 'ring')}</button>`).join('');
   $('centers').innerHTML = EYES.map((k) => `<button class="opt opt--sm" aria-label="${k} center">${eyeIcon(k, 'center')}</button>`).join('');
@@ -602,20 +617,27 @@ async function download() {
   const t = timer('export', state.svg ? 'svg' : 'png');
   if (state.svg) {
     const p = new SvgPen();
-    drawCode(p, state.n, bits, free, state.design.dots);
-    return t({ bytes: saveSvg(toSvg(comp, p.d, COLORS, state.design.dots), fileName()) });
+    const { dots, gaps } = state.design;
+    drawCode(p, state.n, bits, free, dots, gaps);
+    return t({ bytes: saveSvg(toSvg(comp, p.d, colors(), !dots && !gaps), fileName()) });
   }
-  const { p, w, h } = pngSizes(comp)[sizes.index], c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  paint(c.getContext('2d'), comp, art, 3 * p, 0, 0, COLORS);
-  t({ bytes: await savePng(c, fileName()), w, h });
+  const { p } = pngSizes(comp)[sizes.index], c = pngCanvas(p);
+  t({ bytes: await savePng(c, fileName()), w: c.width, h: c.height });
+}
+
+/** The design at p pixels per subpixel. */
+function pngCanvas(p) {
+  const c = document.createElement('canvas');
+  c.width = comp.w * 3 * p;
+  c.height = comp.h * 3 * p;
+  paint(c.getContext('2d'), comp, art, 3 * p, 0, 0, colors());
+  return c;
 }
 
 // ---------- boot ----------
 
 // debug hooks next to qixel.logs(): inspect state, force a pipeline pass
-Object.assign(window.qixel, { state, flush: () => { flush(); return state.n; }, design: (patch) => { Object.assign(state.design, patch); invalidate('art'); flush(); return comp; } });
+Object.assign(window.qixel, { state, flush: () => { flush(); return state.n; }, design: (patch) => { Object.assign(state.design, patch); invalidate('art'); flush(); return comp; }, png: (p = 2) => (flush(), pngCanvas(p)) });
 Object.defineProperties(window.qixel, { engine: { get: () => engine }, mask: { get: () => mask } });
 
 function bootStep(k, s) {
