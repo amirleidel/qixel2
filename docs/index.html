@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#030609">
 <meta property="og:title" content="qixel · halftone QR codes">
 <meta property="og:description" content="Put your image inside a QR code.">
+<link rel="canonical" href="https://qixel.eu/">
 <link rel="icon" href="img/favicon.svg">
 <link rel="preload" href="qixel.wasm" as="fetch" type="application/wasm" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -203,11 +204,6 @@
   </section>
 
   <section class="card glass glass--lit" id="more" role="tabpanel" aria-labelledby="page-2" hidden>
-    <div class="stage">
-      <div class="tile tile--show" id="aboutTile" data-busy>
-        <div class="tile__busy"><span class="spinner"></span></div>
-      </div>
-    </div>
     <div class="panel">
       <div class="panel__head">
         <span class="meta">qixel /<br>about</span>
@@ -227,9 +223,7 @@
           </dl>
         </div>
       </div>
-      <div class="panel__foot">
-        <a class="orb orb--morph orb--cta" href="https://ajgl.blog/" target="_blank" rel="noopener"><svg class="icon"><use href="img/icons.svg#arrow-ne"/></svg><span class="orb__label">ajgl.blog</span></a>
-      </div>
+      <p class="byline">Made by <a href="https://ajgl.blog/" target="_blank" rel="noopener">ajgl.blog</a></p>
     </div>
   </section>
   </div>
@@ -246,6 +240,7 @@
 
   <footer class="foot">
     <span>Halftone Pixel QR-Code Generator.</span>
+    <span>© 2026 <a href="https://ajgl.blog/" target="_blank" rel="noopener">ajgl.blog</a></span>
     <span>QR Code is a registered trademark<br>of DENSO WAVE INCORPORATED.</span>
   </footer>
 </main>

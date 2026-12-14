@@ -61,11 +61,6 @@ export const LOOKS = [
   },
 ];
 
-export const ABOUT = {
-  title: 'ajgl.blog', img: 'img/demo.svg', text: 'https://ajgl.blog/',
-  design: { frame: 'bottom', round: true, text: 'ajgl.blog', dots: false, gaps: false, ring: 'rounded', center: 'circle' },
-};
-
 const VERSION = 10;  // when a look names none
 
 /**

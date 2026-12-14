@@ -5,7 +5,7 @@ import { loadSource, drawSource, placement, Mask, tone, invertRgba } from './fra
 import { savePng, saveSvg, pngSizes } from './export.js';
 import { segmented, slider, lit, picker, choice, trapezoids } from './ui.js';
 import { load, save } from './store.js';
-import { LOOKS, ABOUT, renderLooks } from './showcase.js';
+import { LOOKS, renderLooks } from './showcase.js';
 import { reel } from './reel.js';
 import { compose, drawCode, paint, toSvg, SvgPen, FRAMES, FILLS, EYES, FONT, frameIcon, eyeIcon, palette } from './design.js';
 
@@ -615,7 +615,7 @@ function wire() {
 
   new ResizeObserver(() => { drawOverlay(); brushSync(); }).observe(code);
   new ResizeObserver(() => invalidate('show')).observe(tile);
-  addEventListener('resize', () => { invalidate('show'); paintShows(); if (box.dataset.open !== undefined) openBox(); });
+  addEventListener('resize', () => { invalidate('show'); if (box.dataset.open !== undefined) openBox(); });
   document.fonts?.load(`600 16px ${FONT}`).then(() => invalidate('show'));
 
   tile.addEventListener('click', (e) => {
@@ -760,42 +760,22 @@ function wirePages() {
   $('create').addEventListener('click', () => setPage(EDITOR));
   addEventListener('hashchange', () => { const i = PAGES.indexOf(location.hash.slice(1)); if (i >= 0 && i !== state.page) setPage(i); });
   $('slideEdit').addEventListener('click', () => editLook(shown));
-  $('aboutTile').addEventListener('click', () => { if (about) openBox(() => about); });
-  new ResizeObserver(paintShows).observe($('aboutTile'));
 }
 
-let shows, slides = null, about = null, showReel = null;
+let shows, slides = null, showReel = null;
 
 /** Renders the showcase designs once, then hands the engine back to the editor. */
 function renderShows() {
   if (shows || !engine) return;
   const t = timer('showcase', 'render');
-  shows = renderLooks(engine, [...LOOKS, ABOUT], measure).then((items) => {
+  shows = renderLooks(engine, LOOKS, measure).then((items) => {
     t({ looks: items.length });
     if (state.minVersion) engine.setText(state.text);
     invalidate('frame');
-    slides = items.slice(0, LOOKS.length);
+    slides = items;
     showReel = reel($('reel'), $('reelAnchor'), slides, { onCenter: caption, onFlat: (fps) => log('showcase', 'flat reel', { fps }), share: 0.62, y: 0.42, flat: TOUCH });
     play();
-    about = { ...items[LOOKS.length], canvas: $('aboutTile').appendChild(Object.assign(document.createElement('canvas'), { className: 'smooth' })) };
-    about.canvas.dataset.on = '';
-    $('aboutTile').style.setProperty('--paper', about.colors.paper);
-    paintShows();
-    delete $('aboutTile').dataset.busy;
   }).catch((e) => warn('showcase', 'render failed', String(e)));
-}
-
-/** Paints the More page's design at device pixels for its tile, the paper filling the tile. */
-function paintShows() {
-  for (const it of about ? [about] : []) {
-    const c = it.canvas, dpr = devicePixelRatio || 1, px = Math.round(c.parentElement.clientWidth * dpr);
-    if (!px) continue;
-    c.width = c.height = px;
-    const g = c.getContext('2d'), k = px / Math.max(it.comp.w, it.comp.h);
-    g.fillStyle = it.colors.paper;
-    g.fillRect(0, 0, px, px);
-    paint(g, it.comp, it.art, k, (px - it.comp.w * k) / 2, (px - it.comp.h * k) / 2, it.colors, false);
-  }
 }
 
 let shown = 0;  // the example named under the headline
@@ -884,7 +864,7 @@ function restore(s) {
 // ---------- boot ----------
 
 // debug hooks next to qixel.logs(): inspect state, force a pipeline pass
-Object.assign(window.qixel, { state, flush: () => { flush(); return state.n; }, design: (patch) => { Object.assign(state.design, patch); invalidate('art'); flush(); return comp; }, flatReel: () => showReel?.flat(), png: (p = 2, show) => (flush(), pngCanvas(p, show == null ? current() : [...slides, about][show])) });
+Object.assign(window.qixel, { state, flush: () => { flush(); return state.n; }, design: (patch) => { Object.assign(state.design, patch); invalidate('art'); flush(); return comp; }, flatReel: () => showReel?.flat(), png: (p = 2, show) => (flush(), pngCanvas(p, show == null ? current() : slides[show])) });
 Object.defineProperties(window.qixel, { engine: { get: () => engine }, mask: { get: () => mask } });
 
 function bootStep(k, s) {

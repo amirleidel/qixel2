@@ -57,14 +57,17 @@ body:not([data-page="editor"]) .tabs { display: none; }
 .stage--reel { aspect-ratio: 1; position: relative; z-index: 1; display: grid; align-content: end; pointer-events: none; }
 #home .panel { position: relative; z-index: 1; pointer-events: none; }
 #home .panel :is(button, a) { pointer-events: auto; }
-.tile--show { cursor: zoom-in; overflow: hidden; }
-.tile--show canvas { opacity: 0; }
-.tile--show canvas[data-on] { opacity: 1; }
 
 /* ---------- More ---------- */
 
+/* no picture here: the text spans the card, keeping its width, in a readable column */
+#more .panel { grid-column: 1 / -1; }
+#more .panes { max-width: 600px; }
 .about { gap: 16px; }
 .about p { margin: 0; color: var(--text-2); }
+.byline { margin: 0; font-size: 14px; color: var(--text-3); }
+.byline a { color: #8cc2ff; text-decoration: none; }
+.byline a:hover { color: #b5d8ff; text-decoration: underline; text-underline-offset: 3px; }
 .credits { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; margin: 8px 0 0; }
 .credits dt { padding-top: 2px; }
 .credits dd { min-width: 0; margin: 0; }
@@ -197,6 +200,8 @@ body[data-step="4"] .tile__label:not([hidden]) { display: block; }
   pointer-events: none;
 }
 .foot > :last-child { text-align: right; }
+.foot a { color: inherit; text-decoration: none; pointer-events: auto; }
+.foot a:hover { color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; }
 
 .noscript { position: fixed; inset: auto 0 24px; text-align: center; color: var(--text-2); }
 
