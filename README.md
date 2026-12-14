@@ -1,5 +1,7 @@
 # qixel
 
+**Try it: [qixel.eu](https://qixel.eu)**
+
 Halftone QR codes: your image, dithered into the code. Runs entirely in the browser.
 
 Every module is split into 3×3 subpixels. The center subpixel always carries the QR bit;
